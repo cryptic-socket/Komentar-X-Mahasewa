@@ -1,41 +1,44 @@
+import os
 import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.naive_bayes import MultinomialNB
+from sklearn.pipeline import FeatureUnion
+from sklearn.svm import LinearSVC
 from sklearn.metrics import accuracy_score, classification_report
 
 # 1. Load Data
-print("[-] Membaca dataset yang sudah dilabeli...")
-# Pastikan kamu sudah menambahkan kolom 'Label' di file ini
-df = pd.read_csv("dataset_berlabel.csv") 
+input_file = "dataset_berlabel_2.csv" if os.path.exists("dataset_berlabel_2.csv") else "dataset_berlabel.csv"
+print(f"[-] Membaca {input_file}...")
+df = pd.read_csv(input_file)
 
-# Hapus baris yang kosong (jaga-jaga ada error saat pelabelan)
-df = df.dropna(subset=['Komentar_Final_AI', 'Label'])
+kolom_teks = 'Komentar_Bersih' if 'Komentar_Bersih' in df.columns else 'Komentar_Final_AI'
+df = df.dropna(subset=[kolom_teks, 'Label'])
 
-# 2. Pisahkan Fitur (X) dan Target/Label (y)
-X = df['Komentar_Final_AI']
+X = df[kolom_teks]
 y = df['Label']
 
-# 3. Split Data Training & Testing (80% Train, 20% Test)
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-print(f"[-] Data dibagi: {len(X_train)} training, {len(X_test)} testing.")
+# 2. Split Data (80:20)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
 
-# 4. Ekstraksi Fitur TF-IDF (Mengubah teks jadi matriks angka)
-print("[-] Melakukan vektorisasi TF-IDF...")
-tfidf = TfidfVectorizer()
-X_train_tfidf = tfidf.fit_transform(X_train)
-X_test_tfidf = tfidf.transform(X_test) # Gunakan transform agar konsisten dengan data latih
+# 3. Gabungan TF-IDF Kata (min_df=1) + TF-IDF Karakter (menangkap imbuhan & typo)
+vectorizer = FeatureUnion([
+    ('word', TfidfVectorizer(ngram_range=(1, 2), min_df=1, sublinear_tf=True)),
+    ('char', TfidfVectorizer(analyzer='char_wb', ngram_range=(3, 5), min_df=2, sublinear_tf=True))
+])
 
-# 5. Pelatihan Model (Training)
-print("[-] Melatih model Naive Bayes...")
-model = MultinomialNB()
-model.fit(X_train_tfidf, y_train)
+X_train_vec = vectorizer.fit_transform(X_train)
+X_test_vec = vectorizer.transform(X_test)
 
-# 6. Evaluasi dan Pengujian Model
-print("[-] Melakukan prediksi pada data testing...")
-y_pred = model.predict(X_test_tfidf)
+# 4. Pelatihan LinearSVC dengan Regularisasi Optimal (C=0.5)
+model = LinearSVC(C=0.5, class_weight='balanced', random_state=42, dual='auto')
+model.fit(X_train_vec, y_train)
 
+# 5. Evaluasi
+y_pred = model.predict(X_test_vec)
 akurasi = accuracy_score(y_test, y_pred)
+
 print(f"\n[+] Akurasi Model: {akurasi * 100:.2f}%")
 print("\n[+] Laporan Klasifikasi Lengkap:")
-print(classification_report(y_test, y_pred))
+print(classification_report(y_test, y_pred, zero_division=0))
