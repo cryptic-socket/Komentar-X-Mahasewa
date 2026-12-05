@@ -1,0 +1,57 @@
+{
+  "n_raw": 401,
+  "n_unique": 399,
+  "n_manual": 192,
+  "n_lexicon_belum_direview": 209,
+  "label_awal": {
+    "Netral": 233,
+    "Negatif": 149,
+    "Positif": 19
+  },
+  "label_akhir": {
+    "Negatif": 248,
+    "Netral": 153
+  },
+  "jumlah_label_berubah": 104,
+  "jumlah_train": 319,
+  "jumlah_test": 80,
+  "model_terpilih_training_CV": "Komentar_Final_AI__kata_1gram__LogReg_C0.3",
+  "CV_Macro_F1": 0.7098,
+  "hasil_test_model_terpilih": {
+    "Model": "Model_terpilih_CV",
+    "Konfigurasi": "Komentar_Final_AI",
+    "Akurasi": 0.7625,
+    "Macro_F1": 0.7606676113997796,
+    "Balanced_Accuracy": 0.782422646477946,
+    "Benar": 61,
+    "Total": 80
+  },
+  "nested_cv_eksploratif": {
+    "akurasi": 0.7042606516290727,
+    "macro_f1": 0.679452614379085,
+    "balanced_accuracy": 0.6761517615176151
+  },
+  "evaluasi_per_sumber_label": [
+    {
+      "Sumber_Label": "Lexicon_belum_direview",
+      "Jumlah": 41,
+      "akurasi": 0.8048780487804879,
+      "macro_f1": 0.764367816091954,
+      "balanced_accuracy": 0.764367816091954
+    },
+    {
+      "Sumber_Label": "Manual_tim",
+      "Jumlah": 39,
+      "akurasi": 0.717948717948718,
+      "macro_f1": 0.546031746031746,
+      "balanced_accuracy": 0.8513513513513513
+    }
+  ],
+  "peringatan": [
+    "Label Positif nol, ini eksperimen dua kelas.",
+    "209 label leksikon belum diaudit manusia.",
+    "192 label manual dipilih berdasar prioritas audit, tidak acak.",
+    "Test lama telah diperiksa pada eksperimen sebelumnya, bukan holdout baru.",
+    "Tidak boleh memilih konfigurasi akhir berdasarkan skor test tertinggi."
+  ]
+}

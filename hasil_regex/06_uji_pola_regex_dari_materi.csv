@@ -1,0 +1,11 @@
+﻿Konsep,Regex,Contoh,Seharusnya_Cocok,Hasil_Cocok
+Optionality ?,\b(?:di)?bayar\b,bayar,True,True
+Optionality ?,\b(?:di)?bayar\b,dibayar,True,True
+Optionality ?,\b(?:di)?bayar\b,bayaran,False,False
+Repeatability +,\bwk+wk\b,wkkwk,True,True
+Character range [a-z],\bmahasisw[a-z]+\b,mahasiswa,True,True
+Group & choice |,\b(?:mahasiswa|mahasewa)\b,mahasewa,True,True
+Special symbol \d,\d+,angkatan 2026,True,True
+Special symbol \s,\s+,aksi mahasiswa,True,True
+Anchor ^,^@\w+,@txtruangpodcast demo,True,True
+Anchor $,demo$,ikut demo,True,True

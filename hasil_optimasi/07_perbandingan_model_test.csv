@@ -1,0 +1,6 @@
+﻿Model,Konfigurasi,Akurasi,Macro_F1,Balanced_Accuracy,Benar,Total
+Dummy_mayoritas,Komentar_Bersih,0.6125,0.3798449612403101,0.5,49,80
+Naive_Bayes,Komentar_Bersih,0.625,0.4140625,0.5161290322580645,50,80
+SVM_lama,Komentar_Bersih,0.7125,0.7020242914979757,0.706056616194865,57,80
+Model_terpilih_CV,Komentar_Final_AI,0.7625,0.7606676113997796,0.782422646477946,61,80
+Alternatif_eksploratif_LR_C1,Komentar_Final_AI,0.8125,0.8088867654085046,0.8232389730085583,65,80

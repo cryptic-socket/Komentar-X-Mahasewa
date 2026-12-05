@@ -107,3 +107,39 @@ python model_klasifikasi.py
 ## 8. Analisis dan Insight Data
 1. **Dominasi Sentimen Kritis**: Komentar di sekitar topik tersebut memuat ungkapan protes atau sinis yang berhasil diidentifikasi oleh model melalui kamus leksikon negatif.
 2. **Keterbatasan Leksikon**: Pendekatan berbasis kamus harfiah memiliki tantangan dalam mengenali kalimat sarkasme implisit, yang menjadi bahan evaluasi untuk riset lanjutan.
+
+
+## Struktur folder
+
+```text
+Komentar-X-Mahasewa-Rapi/
+├── optimasi_model_sentimen.py      # Satu file utama: gabung label + training + evaluasi
+├── requirements.txt                # Library untuk pemodelan
+├── README.md                       # Panduan ini
+├── LAPORAN_AUDIT_DAN_OPTIMASI.md  # Analisis hasil yang terukur
+├── PENJELASAN_KODE.md              # Penjelasan per fungsi
+├── data/
+│   ├── mentah/dataset_komentar_x.csv             # 442 komentar hasil scraping
+│   ├── antara/dataset_bersih.csv                 # 401 setelah cleaning
+│   ├── antara/dataset_siap_AI_konteks.csv        # 401 setelah NLP
+│   ├── model/dataset_berlabel.csv                # 401 label lexicon awal
+│   └── validasi/hasil_validasi_label_192_bersih.csv  # 192 label hasil review tim
+├── hasil_optimasi/                 # Baru, dihitung pada data asli di ZIP
+└── arsip/
+    ├── kode_lama/                  # Skrip lama untuk dokumentasi, bukan yang dijalankan
+    └── audit_lama/                 # Review data nonmention
+```
+
+Tidak ada `state.json`, `.git`, atau hasil eksperimen sementara lama dalam paket rapi. **Simpan ZIP asli sebagai cadangan** jika masih memerlukan riwayat lengkap.
+
+## Asal label dan batasan
+
+- 401 komentar setelah preprocessing awal.
+- 192 telah diputuskan dalam review tim (180 Negatif, 12 Netral); sisanya 209 menggunakan lexicon awal.
+- 104 dari 192 label berubah dibanding label otomatis.
+- Komposisi gabungan **248 Negatif, 153 Netral, 0 Positif**.
+- Setelah menghapus teks identik, **399 teks unik** dipakai untuk model; train 319 dan test 80.
+- **Bukan model tiga kelas:** tanpa contoh Positif, model tidak bisa belajar kelas Positif.
+- **209 label masih otomatis:** akurasi pada gabungan bukan akurasi terhadap 401 label manusia.
+- **192 komentar yang direview dipilih karena risiko audit**, bukan sampel acak seluruh diskusi.
+- Split test yang sama sudah digunakan berulang kali dalam eksperimen terdahulu; angka test bukan bukti final generalisasi. Nested CV disertakan untuk evaluasi yang lebih ketat.

@@ -1,0 +1,15 @@
+﻿Nama_Pola,Pola_Regex,Komentar_Cocok_Mentah,Total_Mentah,Komentar_Cocok_Berlabel,Total_Berlabel
+mention,(?<!\w)@[\w_]+,413,442,0,401
+url,\b(?:https?://|www\.)[^\s<>]+,31,442,0,401
+hashtag,(?<!\w)#[\w_]+,1,442,0,401
+angka,\d+,89,442,51,401
+huruf_berulang_3plus,"([a-z])\1{2,}",26,442,25,401
+tawa,\b(?:wkwk\w*|awokw\w*|haha\w*|hehe\w*)\b,36,442,36,401
+negasi,\b(?:tidak|tak|bukan|belum|jangan|nggak|ngga|gak|ga|gk|enggak|gada|gaada)\b,83,442,80,401
+tema_demonstrasi,\b(?:demo(?:nstrasi)?|aksi|unjuk[\s-]?rasa)\b,37,442,34,401
+tema_mahasiswa_kampus,\b(?:mahasiswa|mahasewa|kampus|almamater|semester|sks|ktm)\b,136,442,132,401
+tema_dugaan_bayaran,\b(?:bayar(?:an)?|di[\s-]?bayar|nyewa|sewa(?:an)?|di[\s-]?sewa)\b,39,442,38,401
+tema_mobilisasi,\b(?:mobilisasi|dimobilisasi|memobilisasi|pengerahan)\b,0,442,0,401
+tema_keaslian_identitas,\b(?:gadungan|palsu|identitas|abal[\s-]?abal|cosplay|settingan)\b,10,442,9,401
+tema_pemerintah,\b(?:pemerintah(?:an)?|presiden|rezim|istana|pro[\s-]?pemerintah)\b,25,442,24,401
+tema_penampilan,\b(?:muka|wajah|jersey|baju|pakaian|kaos|almamater|atribut|seragam)\b,34,442,34,401

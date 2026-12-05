@@ -1,0 +1,13 @@
+# Jangan upload sesi login, cookies, atau kredensial
+state.json
+**/state.json
+.env
+*.session
+*.cookie
+__pycache__/
+*.pyc
+.venv/
+venv/
+# Hasil model bisa dibuat ulang
+hasil_optimasi/*.joblib
+# Git internal tidak dibundel pada ZIP distribusi
