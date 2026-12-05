@@ -1,145 +1,164 @@
-<div align="center">
+# Komentar-X-Mahasewa — Analisis Sentimen dan Regular Expression
 
-# KOMENTAR-X-MAHASEWA
-**Data Mining, Text Preprocessing, Lexicon-Based Labeling, and Naive Bayes Classification Pipeline**
+Proyek Data Mining untuk menganalisis **komentar pengguna X tentang demonstrasi mahasiswa yang diduga dibayar untuk mendukung pemerintah**. Fokus penelitian adalah isi dan sentimen komentar yang dikumpulkan, **bukan pembuktian benar atau tidaknya dugaan tersebut**.
 
-</div>
+README ini mencatat alur kerja, **progres yang sudah dikerjakan**, cara menjalankan kode, serta batasan hasil analisis. Kode dan keluaran yang dimaksud mengacu pada proyek `Komentar-X-Mahasewa-Rapi` dengan `analisis_regex.py` versi revisi.
 
----
+## 1. Ringkasan progres proyek
 
-## 1. Tentang Proyek
-Repositori ini mendokumentasikan rangkaian proses *Data Mining* dan *Natural Language Processing* (NLP) untuk melakukan ekstraksi, pembersihan data, pelabelan otomatis berbasis kamus (*lexicon*), hingga pemodelan klasifikasi *Machine Learning* pada komentar platform X (Twitter) terkait isu mahasiswa. Proyek ini dirancang secara modular menggunakan Python.
+| Tahap | Status | Hasil / keterangan |
+|---|---|---|
+| Pengumpulan data X | Selesai | `dataset_komentar_x.csv` berisi **442 komentar mentah** |
+| Preprocessing awal untuk model | Sudah tersedia | `dataset_bersih.csv` berisi **401 komentar**; hasil ini berasal dari pipeline proyek awal |
+| Pelabelan sentimen | Sudah dilakukan, belum semuanya tervalidasi manual | **192 komentar** telah direview tim, **209 komentar** masih memakai label lexicon |
+| Klasifikasi sentimen | Sudah dieksperimenkan | Model utama eksperimen: TF-IDF + Logistic Regression; akurasi pada satu pembagian test **76,25%** |
+| Implementasi RegExp | **Selesai untuk tugas RegExp** | Cleaning pada 442 komentar mentah dan audit **14 pola** |
+| Berkas tugas RegExp | **Siap dihasilkan melalui kode** | CSV hasil cleaning dan catatan insight dibuat otomatis |
+| Validasi manual seluruh kecocokan RegExp | **Belum selesai** | Sampel sudah disediakan; belum semua *false positive/false negative* diaudit |
 
----
+> **Perbedaan jumlah data:** `442` adalah data mentah. `432` adalah hasil cleaning khusus tugas RegExp (10 teks menjadi kosong). `401` adalah dataset dari preprocessing awal untuk model sentimen. Ketiganya berasal dari tahapan yang **berbeda**, jadi jangan menyamakan hasil RegExp 432 baris dengan dataset model 401 baris.
 
-## 2. Arsitektur & Alur Kerja Pipeline
-Alur kerja pengolahan data dalam proyek ini terbagi menjadi lima tahapan sistematis:
+## 2. Progres pengerjaan Regular Expression (RegExp)
 
-1. **Scraping Data**: Mengambil data komentar mentah dari respons jaringan (*network interception* GraphQL) menggunakan Playwright.
-2. **Data Cleaning (Preprocessing)**: Membersihkan teks dari tautan web, tag akun, tanda baca berlebih, dan baris kosong.
-3. **NLP Stopword Removal**: Membuang kata hubung menggunakan pustaka Sastrawi tanpa menerapkan *stemming*, guna mempertahankan konteks imbuhan asli kata.
-4. **Lexicon-Based Labeling**: Memberikan label sentimen (Positif, Negatif, Netral) secara otomatis berdasarkan pencocokan kamus kata kunci spesifik media sosial.
-5. **Machine Learning Classification**: Mengubah teks menjadi representasi vektor numerik menggunakan TF-IDF Vectorizer dan melatih model dengan algoritma *Multinomial Naive Bayes*.
+### 2.1. Persiapan data — selesai
 
----
+- Menggunakan `data/mentah/dataset_komentar_x.csv` dengan **442 komentar** sebagai masukan RegExp.
+- Memakai `analisis_regex.py` untuk membaca data, mendeteksi pola, dan membuat keluaran otomatis.
+- Tidak menimpa dataset mentah maupun 401 komentar berlabel yang digunakan model sentimen.
 
-## 3. Struktur Direktori Repositori
+### 2.2. Pembersihan teks dengan RegExp — selesai
 
-| Berkas / Direktori | Deskripsi Fungsi |
-| :--- | :--- |
-| `buat_sesi.py` | Otomasi browser awal untuk menyimpan sesi *login* ke `state.json`. |
-| `x_network_scraper.py` | Skrip utama penyadap jaringan untuk menarik komentar dari tautan X. |
-| `preprocessing.py` | Skrip pembersihan awal teks dari *noise* dan karakter khusus. |
-| `tahap2_nlp.py` | Skrip penghapusan *stopword* Sastrawi tanpa merusak morfem kata. |
-| `pelabelan_lexicon.py` | Skrip pelabelan sentimen otomatis berdasarkan kamus leksikon. |
-| `model_klasifikasi.py` | Pelatihan model *Naive Bayes*, pengujian data, dan pencetakan metrik. |
-| `state.json` | Berkas autentikasi sesi peramban untuk mencegah *login* berulang. |
-| `dataset_komentar_x.csv` | Berkas keluaran data mentah hasil *scraping*. |
-| `dataset_bersih.csv` | Berkas keluaran setelah melalui pembersihan teks awal. |
-| `dataset_siap_AI_konteks.csv` | Berkas keluaran setelah pemrosesan *stopword* NLP. |
-| `dataset_berlabel.csv` | Dataset akhir yang telah memiliki kolom label sentimen. |
+Langkah cleaning yang diimplementasikan meliputi penghapusan URL dan mention, penghapusan tanda baca/emoji, mempertahankan isi hashtag tanpa `#`, mengubah teks menjadi huruf kecil, membatasi pengulangan huruf tertentu, menormalisasi sebagian singkatan, dan merapikan spasi. Kata negasi (misalnya `tidak`, `bukan`) tidak sengaja dihapus.
 
----
+**Contoh sebelum–sesudah:**
 
-## 4. Persiapan Lingkungan (Prerequisites)
-Pastikan Python telah terpasang di perangkat Anda. Jalankan perintah berikut di terminal untuk menginstal pustaka yang dibutuhkan:
+| Sebelum | Sesudah |
+|---|---|
+| `@txtruangpodcast bloon banget🤣` | `bloon banget` |
+| `@txtruangpodcast Si lancar tuh ngomongnya` | `si lancar tuh ngomongnya` |
 
-```bash
-pip install playwright pandas scikit-learn Sastrawi
-playwright install
+**Hasil saat dijalankan:** **442** komentar mentah → **432** komentar dengan teks hasil RegExp → **10** komentar menjadi kosong. ID baris asal tetap dicatat agar proses dapat ditelusuri.
+
+### 2.3. Deteksi pola teks dan topik — selesai
+
+Sebanyak **14 pola RegExp** digunakan, mencakup `mention`, `url`, `hashtag`, `angka`, `huruf_berulang_3plus`, `tawa`, `negasi`, dan tujuh indikator tema: demonstrasi, mahasiswa/kampus, dugaan bayaran, mobilisasi, keaslian identitas, pemerintah, serta penampilan.
+
+Contoh pola:
+
+```python
+'url': r'\b(?:https?://|www\.)[^\s<>]+'
+'negasi': r'\b(?:tidak|tak|bukan|belum|jangan|nggak|ngga|gak|ga|gk|enggak|gada|gaada)\b'
+'tema_dugaan_bayaran': r'\b(?:bayar(?:an)?|di[\s-]?bayar|nyewa|sewa(?:an)?|di[\s-]?sewa)\b'
+'tema_mobilisasi': r'\b(?:mobilisasi|dimobilisasi|memobilisasi|pengerahan)\b'
 ```
 
----
+### 2.4. Revisi berdasarkan diskusi tim — selesai
 
-## 5. Tata Cara Eksekusi Program (Step-by-Step)
-Jalankan urutan skrip di bawah ini secara berurutan melalui terminal pada direktori proyek:
+- **Cakupan sampel diperluas:** sebelumnya audit hanya mengambil contoh dari beberapa nama pola. Sekarang program menggunakan `for name in PATTERNS.keys()` agar **setiap pola** mendapat maksimal empat sampel jika ada kecocokan.
+- **`mobilisasi` dipisah dari dugaan bayaran:** pengerahan peserta tidak selalu berarti peserta dibayar. Sekarang terdapat kategori `tema_mobilisasi` tersendiri.
+- **Ditambahkan bukti audit:** jumlah kecocokan dan contoh per pola disimpan ke CSV, termasuk pola yang memiliki nol kecocokan.
+- Perubahan tersebut memperjelas pemeriksaan RegExp, **tidak otomatis mengubah label sentimen atau akurasi model**.
 
-### Langkah 1: Inisialisasi Sesi Login
-```bash
-python buat_sesi.py
+### 2.5. Pengujian dan hasil teramati — selesai untuk tahap implementasi
+
+Kode telah dijalankan kembali pada dataset di proyek. Ringkasan hasil:
+
+| Pengukuran | Hasil |
+|---|---:|
+| Komentar mentah yang diproses | 442 |
+| Komentar hasil cleaning yang tidak kosong | 432 |
+| Komentar yang menjadi kosong | 10 |
+| Pola RegExp yang diperiksa | 14 |
+| Komentar mentah unik dalam gabungan sampel audit | 38 |
+| Entri contoh yang dicatat berdasarkan pola | 49 |
+| URL terdeteksi pada komentar mentah | 31 komentar |
+| Mention terdeteksi pada komentar mentah | 413 komentar |
+| Hashtag terdeteksi pada komentar mentah | 1 komentar |
+
+Pada **401 komentar berlabel**, indikator `tema_mahasiswa_kampus` cocok dengan **132** komentar, `tema_dugaan_bayaran` dengan **38**, `tema_demonstrasi` dengan **34**, dan `tema_mobilisasi` dengan **0**. Angka-angka ini adalah **jumlah komentar yang memuat pola**, bukan banyaknya kata, label sentimen, atau bukti bahwa dugaan dalam komentar benar. Satu komentar dapat masuk beberapa tema sekaligus.
+
+### 2.6. Catatan progres selanjutnya
+
+- [x] Membaca dataset mentah dan membuat aturan cleaning.
+- [x] Menerapkan pola RegExp dan menghasilkan CSV hasil.
+- [x] Menguji seluruh pola serta mengambil sampel dari setiap kategori.
+- [x] Menerapkan revisi tema mobilisasi dari diskusi tim.
+- [x] Menyusun catatan/insight hasil RegExp.
+- [ ] Memeriksa lebih lanjut kecocokan salah dan pola yang terlewat secara manual (*false positive* dan *false negative*), jika evaluasi ketepatan pola dibutuhkan.
+- [ ] Menguji pengaruh perubahan hasil cleaning RegExp terhadap klasifikasi sentimen dalam eksperimen terpisah; **belum dilakukan**.
+
+## 3. Berkas RegExp untuk tugas dosen
+
+Dosen meminta tiga keluaran:
+
+| No. | Berkas | Lokasi |
+|---|---|---|
+| 1 | **Raw data CSV** | `data/mentah/dataset_komentar_x.csv` |
+| 2 | **Data hasil RegExp CSV** | `hasil_regex/siap_kumpul/data_hasil_regexp.csv` |
+| 3 | **Catatan / insight RegExp** | `hasil_regex/siap_kumpul/catatan_insight_regexp.md` |
+
+`data_hasil_regexp.csv` berisi **ID baris sumber dan teks yang sudah dibersihkan**, sehingga perubahan dari raw data lebih mudah diperiksa. File `hasil_regex/02_contoh_perbandingan_sebelum_sesudah.csv` tersedia sebagai bukti tambahan. Keluaran audit lain tidak harus dikumpulkan jika dosen hanya meminta tiga berkas di atas.
+
+## 4. Cara menjalankan (Windows / VS Code)
+
+1. Buka folder utama proyek (yang memuat `analisis_regex.py` dan `requirements.txt`) di VS Code.
+2. Jalankan perintah berikut di terminal PowerShell:
+
+```powershell
+py -m pip install -r requirements.txt
+py analisis_regex.py
 ```
 
-### Langkah 2: Pengumpulan Data Komentar
-```bash
-python x_network_scraper.py
-```
-*Menghasilkan berkas `dataset_komentar_x.csv`*
+3. Ambil dua hasil RegExp di `hasil_regex/siap_kumpul/`. Kode menampilkan ringkasan di terminal dan menyimpan detail pengujian di `hasil_regex/`.
 
-### Langkah 3: Pembersihan Data Awal
-```bash
-python preprocessing.py
-```
-*Menghasilkan berkas `dataset_bersih.csv`*
+Untuk menjalankan ulang **pemodelan sentimen** (alur terpisah dari tugas regex):
 
-### Langkah 4: Pemrosesan NLP Tanpa Stemming
-```bash
-python tahap2_nlp.py
-```
-*Menghasilkan berkas `dataset_siap_AI_konteks.csv`*
-
-### Langkah 5: Pelabelan Sentimen Otomatis
-```bash
-python pelabelan_lexicon.py
-```
-*Menghasilkan berkas `dataset_berlabel.csv`*
-
-### Langkah 6: Pelatihan dan Evaluasi Model
-```bash
-python model_klasifikasi.py
+```powershell
+py optimasi_model_sentimen.py
 ```
 
----
-
-## 6. Metodologi dan Pemodelan
-* **Train-Test Split**: Pembagian data menggunakan rasio 80% untuk pelatihan (*training*) dan 20% untuk pengujian (*testing*).
-* **Ekstraksi Fitur**: Menggunakan pembobotan kata *Term Frequency-Inverse Document Frequency* (TF-IDF).
-* **Algoritma Klasifikasi**: Menggunakan *Multinomial Naive Bayes* yang handal untuk klasifikasi teks berdimensi tinggi.
-
----
-
-## 7. Hasil Evaluasi dan Performa Model
-* **Jumlah Dataset**: Memproses sekitar 401 baris data komentar bersih setelah filter duplikasi.
-* **Distribusi Label**: Sebaran data didominasi oleh kategori Netral dan Negatif, mencerminkan respons diskusi yang kritis.
-* **Akurasi Model**: Model mencapai tingkat akurasi sebesar **65.43%** pada data uji.
-
----
-
-## 8. Analisis dan Insight Data
-1. **Dominasi Sentimen Kritis**: Komentar di sekitar topik tersebut memuat ungkapan protes atau sinis yang berhasil diidentifikasi oleh model melalui kamus leksikon negatif.
-2. **Keterbatasan Leksikon**: Pendekatan berbasis kamus harfiah memiliki tantangan dalam mengenali kalimat sarkasme implisit, yang menjadi bahan evaluasi untuk riset lanjutan.
-
-
-## Struktur folder
+## 5. Struktur folder utama
 
 ```text
 Komentar-X-Mahasewa-Rapi/
-├── optimasi_model_sentimen.py      # Satu file utama: gabung label + training + evaluasi
-├── requirements.txt                # Library untuk pemodelan
-├── README.md                       # Panduan ini
-├── LAPORAN_AUDIT_DAN_OPTIMASI.md  # Analisis hasil yang terukur
-├── PENJELASAN_KODE.md              # Penjelasan per fungsi
+├── README.md
+├── requirements.txt
+├── analisis_regex.py
+├── optimasi_model_sentimen.py
+├── PANDUAN_REGEX_MAHASEWA.md
+├── PENJELASAN_KODE.md
+├── LAPORAN_AUDIT_DAN_OPTIMASI.md
 ├── data/
-│   ├── mentah/dataset_komentar_x.csv             # 442 komentar hasil scraping
-│   ├── antara/dataset_bersih.csv                 # 401 setelah cleaning
-│   ├── antara/dataset_siap_AI_konteks.csv        # 401 setelah NLP
-│   ├── model/dataset_berlabel.csv                # 401 label lexicon awal
-│   └── validasi/hasil_validasi_label_192_bersih.csv  # 192 label hasil review tim
-├── hasil_optimasi/                 # Baru, dihitung pada data asli di ZIP
+│   ├── mentah/dataset_komentar_x.csv
+│   ├── antara/dataset_bersih.csv
+│   ├── antara/dataset_siap_AI_konteks.csv
+│   ├── model/dataset_berlabel.csv
+│   └── validasi/hasil_validasi_label_192_bersih.csv
+├── hasil_regex/
+│   ├── siap_kumpul/
+│   │   ├── data_hasil_regexp.csv
+│   │   └── catatan_insight_regexp.md
+│   ├── 01_audit_regex_442_mentah.csv
+│   ├── 02_contoh_perbandingan_sebelum_sesudah.csv
+│   ├── 05b_contoh_per_pola_regex.csv
+│   └── 05c_cakupan_sampel_regex.csv
+├── hasil_optimasi/
 └── arsip/
-    ├── kode_lama/                  # Skrip lama untuk dokumentasi, bukan yang dijalankan
-    └── audit_lama/                 # Review data nonmention
 ```
 
-Tidak ada `state.json`, `.git`, atau hasil eksperimen sementara lama dalam paket rapi. **Simpan ZIP asli sebagai cadangan** jika masih memerlukan riwayat lengkap.
+Beberapa file `hasil_regex/` baru akan muncul setelah program dijalankan. File output lain dari model maupun RegExp tetap tersimpan di subfolder masing-masing.
 
-## Asal label dan batasan
+## 6. Status dan keterbatasan pemodelan sentimen
 
-- 401 komentar setelah preprocessing awal.
-- 192 telah diputuskan dalam review tim (180 Negatif, 12 Netral); sisanya 209 menggunakan lexicon awal.
-- 104 dari 192 label berubah dibanding label otomatis.
-- Komposisi gabungan **248 Negatif, 153 Netral, 0 Positif**.
-- Setelah menghapus teks identik, **399 teks unik** dipakai untuk model; train 319 dan test 80.
-- **Bukan model tiga kelas:** tanpa contoh Positif, model tidak bisa belajar kelas Positif.
-- **209 label masih otomatis:** akurasi pada gabungan bukan akurasi terhadap 401 label manusia.
-- **192 komentar yang direview dipilih karena risiko audit**, bukan sampel acak seluruh diskusi.
-- Split test yang sama sudah digunakan berulang kali dalam eksperimen terdahulu; angka test bukan bukti final generalisasi. Nested CV disertakan untuk evaluasi yang lebih ketat.
+- Dari 401 data berlabel, **192** label direview manual (180 Negatif, 12 Netral), sedangkan **209** masih label lexicon awal.
+- Terdapat **104 perubahan label** dari 192 hasil review. Gabungannya menghasilkan **248 Negatif, 153 Netral, 0 Positif**.
+- Setelah membuang dua baris teks duplikat untuk eksperimen model, ada **399 teks unik**, dibagi menjadi 319 training dan 80 testing.
+- Model eksperimen yang terpilih melalui CV training adalah **TF-IDF + Logistic Regression**, dengan akurasi satu pembagian test **76,25%**. Evaluasi nested CV pada eksperimen yang tersedia menghasilkan **70,43%**, dengan prosedur pemilihan kandidat yang tidak sepenuhnya identik.
+- Hasil tersebut **tidak boleh dianggap sebagai akurasi terhadap 401 label manual** karena 209 label belum direview. Dataset tanpa kelas Positif hanya mendukung klasifikasi **Negatif–Netral**.
+- Script RegExp tidak otomatis melatih ulang model atau meningkatkan akurasi.
+
+Detail evaluasi: `LAPORAN_AUDIT_DAN_OPTIMASI.md` dan `PENJELASAN_KODE.md`.
+
+## 7. Catatan keamanan
+
+Jangan menyertakan `state.json` (data sesi login X), kredensial, atau folder `.git` saat membagikan ZIP kerja. Jika data sesi pernah ter-commit, menghapus file dari folder kerja saja **tidak** menghapusnya dari riwayat Git; akses sesi terkait perlu dicabut dan riwayat diperiksa.
