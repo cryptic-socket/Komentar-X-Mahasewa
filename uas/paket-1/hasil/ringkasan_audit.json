@@ -1,13 +1,20 @@
 {
-  "paket": "Paket 1 - Audit Pipeline dan Demo",
-  "jumlah_data": 397,
-  "jumlah_train": 317,
-  "jumlah_test": 80,
-  "model": "TF-IDF + Logistic Regression",
-  "random_state": 2026,
-  "audit_overlap_lulus": true,
-  "audit_tfidf_lulus": true,
-  "accuracy_uji_ulang": 0.7375,
-  "macro_f1_uji_ulang": 0.7180735022654807,
-  "status": "LULUS"
+  "data_berlabel": 401,
+  "data_unik": 397,
+  "train": 317,
+  "test": 80,
+  "overlap_lulus": true,
+  "tfidf_lulus": true,
+  "audit_preprocessing": {
+    "jumlah_diperiksa": 401,
+    "nlp_tanpa_stemming_cocok": 178,
+    "nlp_dengan_stemming_cocok": 347,
+    "nlp_dengan_stemming_berbeda": 54,
+    "nlp_identik": false,
+    "indikasi_negasi_hilang": 9
+  },
+  "accuracy": 0.7375,
+  "macro_f1": 0.7180735022654807,
+  "status": "LULUS",
+  "catatan": "LULUS hanya berlaku pada overlap dan TF-IDF. NLP demo belum sepenuhnya identik."
 }
