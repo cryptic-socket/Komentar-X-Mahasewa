@@ -1,0 +1,3 @@
+kelas,jumlah_komentar,rata_karakter_bersih,rata_karakter_final_ai,rata_kata_bersih,rata_kata_final_ai,total_kemunculan_tawa,komentar_bertawa,persen_komentar_bertawa,total_kemunculan_emoji,komentar_beremoji,persen_komentar_beremoji
+Negatif,246,62.57,49.35,10.24,8.19,25,25,10.16,0,0,0.0
+Netral,153,42.2,34.52,6.99,5.8,5,4,2.61,0,0,0.0
