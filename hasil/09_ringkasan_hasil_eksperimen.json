@@ -1,0 +1,58 @@
+{
+  "model_terpilih": "Logistic_Regression",
+  "ekstraksi_fitur": "TF-IDF unigram, sublinear_tf=True",
+  "dimensi_embedding": "Tidak digunakan (Word2Vec tidak diwajibkan dalam UAS)",
+  "pemilihan_model_berdasarkan": "rata-rata 5-fold CV macro-F1 pada train saja",
+  "cv_macro_f1": 0.697005,
+  "seed": 2026,
+  "jumlah_train": 319,
+  "jumlah_test": 80,
+  "akurasi_test": 0.7625,
+  "macro_precision_test": 0.751374,
+  "macro_recall_test": 0.740948,
+  "macro_f1_test": 0.744924,
+  "confusion_matrix": [
+    [
+      41,
+      8
+    ],
+    [
+      11,
+      20
+    ]
+  ],
+  "label_order": [
+    "Negatif",
+    "Netral"
+  ],
+  "jumlah_data": {
+    "jumlah_komentar_mentah": 442,
+    "kolom_dataset_mentah": [
+      "Komentar"
+    ],
+    "jumlah_dataset_berlabel_akhir": 401,
+    "jumlah_teks_unik_untuk_model": 399,
+    "jumlah_duplikat_teks_dibuang": 2,
+    "distribusi_label_akhir": {
+      "Negatif": 248,
+      "Netral": 153
+    },
+    "distribusi_asal_label": {
+      "Lexicon_belum_direview": 209,
+      "Manual_tim": 192
+    },
+    "rerata_panjang_komentar_kata": 8.95,
+    "median_panjang_komentar_kata": 6.0,
+    "min_panjang_komentar_kata": 1,
+    "maks_panjang_komentar_kata": 48,
+    "fitur_teks_model": "Komentar_Final_AI",
+    "target_model": "Label_Final"
+  },
+  "keterbatasan": [
+    "209 dari 401 label akhir berasal dari leksikon dan belum diaudit manual.",
+    "192 komentar direview secara terarah, bukan sampel acak.",
+    "Kelas Positif tidak ada pada label akhir.",
+    "Data pernah dieksplorasi pada eksperimen sebelumnya.",
+    "Hasil tidak membuktikan kebenaran dugaan dalam komentar."
+  ]
+}

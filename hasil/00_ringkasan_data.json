@@ -1,0 +1,23 @@
+{
+  "jumlah_komentar_mentah": 442,
+  "kolom_dataset_mentah": [
+    "Komentar"
+  ],
+  "jumlah_dataset_berlabel_akhir": 401,
+  "jumlah_teks_unik_untuk_model": 399,
+  "jumlah_duplikat_teks_dibuang": 2,
+  "distribusi_label_akhir": {
+    "Negatif": 248,
+    "Netral": 153
+  },
+  "distribusi_asal_label": {
+    "Lexicon_belum_direview": 209,
+    "Manual_tim": 192
+  },
+  "rerata_panjang_komentar_kata": 8.95,
+  "median_panjang_komentar_kata": 6.0,
+  "min_panjang_komentar_kata": 1,
+  "maks_panjang_komentar_kata": 48,
+  "fitur_teks_model": "Komentar_Final_AI",
+  "target_model": "Label_Final"
+}
