@@ -1,0 +1,13 @@
+{
+  "paket": "Paket 1 - Audit Pipeline dan Demo",
+  "jumlah_data": 397,
+  "jumlah_train": 317,
+  "jumlah_test": 80,
+  "model": "TF-IDF + Logistic Regression",
+  "random_state": 2026,
+  "audit_overlap_lulus": true,
+  "audit_tfidf_lulus": true,
+  "accuracy_uji_ulang": 0.7375,
+  "macro_f1_uji_ulang": 0.7180735022654807,
+  "status": "LULUS"
+}
