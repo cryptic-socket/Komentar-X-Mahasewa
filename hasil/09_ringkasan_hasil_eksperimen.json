@@ -3,22 +3,22 @@
   "ekstraksi_fitur": "TF-IDF unigram, sublinear_tf=True",
   "dimensi_embedding": "Tidak digunakan (Word2Vec tidak diwajibkan dalam UAS)",
   "pemilihan_model_berdasarkan": "rata-rata 5-fold CV macro-F1 pada train saja",
-  "cv_macro_f1": 0.697005,
+  "cv_macro_f1": 0.65893,
   "seed": 2026,
-  "jumlah_train": 319,
+  "jumlah_train": 317,
   "jumlah_test": 80,
-  "akurasi_test": 0.7625,
-  "macro_precision_test": 0.751374,
-  "macro_recall_test": 0.740948,
-  "macro_f1_test": 0.744924,
+  "akurasi_test": 0.7375,
+  "macro_precision_test": 0.723901,
+  "macro_recall_test": 0.714615,
+  "macro_f1_test": 0.718074,
   "confusion_matrix": [
     [
-      41,
-      8
+      40,
+      9
     ],
     [
-      11,
-      20
+      12,
+      19
     ]
   ],
   "label_order": [
@@ -31,8 +31,8 @@
       "Komentar"
     ],
     "jumlah_dataset_berlabel_akhir": 401,
-    "jumlah_teks_unik_untuk_model": 399,
-    "jumlah_duplikat_teks_dibuang": 2,
+    "jumlah_teks_unik_untuk_model": 397,
+    "jumlah_duplikat_teks_dibuang": 4,
     "distribusi_label_akhir": {
       "Negatif": 248,
       "Netral": 153

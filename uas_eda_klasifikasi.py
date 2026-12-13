@@ -609,7 +609,7 @@ KETERBATASAN:
 - 209 label lexicon belum direview manual.
 - Tidak terdapat kelas Positif pada dataset akhir.
 - Hasil test berasal dari satu pembagian data.
-- Model akhir dilatih ulang menggunakan 399 data setelah evaluasi.
+- Model akhir dilatih ulang menggunakan 397 data setelah evaluasi.
 """
 
     (

@@ -4,8 +4,8 @@
     "Komentar"
   ],
   "jumlah_dataset_berlabel_akhir": 401,
-  "jumlah_teks_unik_untuk_model": 399,
-  "jumlah_duplikat_teks_dibuang": 2,
+  "jumlah_teks_unik_untuk_model": 397,
+  "jumlah_duplikat_teks_dibuang": 4,
   "distribusi_label_akhir": {
     "Negatif": 248,
     "Netral": 153
