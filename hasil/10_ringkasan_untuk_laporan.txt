@@ -9,21 +9,21 @@ Pemilihan model : 5-fold CV pada data training
 
 Data mentah     : 442
 Data berlabel   : 401
-Data unik       : 399
-Train / Test    : 319 / 80
+Data unik       : 397
+Train / Test    : 317 / 80
 
-CV Macro F1     : 0.6970
-Accuracy Test   : 0.7625
-Precision Macro : 0.7514
-Recall Macro    : 0.7409
-F1 Macro        : 0.7449
+CV Macro F1     : 0.6589
+Accuracy Test   : 0.7375
+Precision Macro : 0.7239
+Recall Macro    : 0.7146
+F1 Macro        : 0.7181
 
 Confusion Matrix (Negatif, Netral):
-[[41  8]
- [11 20]]
+[[40  9]
+ [12 19]]
 
 KETERBATASAN:
 - 209 label lexicon belum direview manual.
 - Tidak terdapat kelas Positif pada dataset akhir.
 - Hasil test berasal dari satu pembagian data.
-- Model akhir dilatih ulang menggunakan 399 data setelah evaluasi.
+- Model akhir dilatih ulang menggunakan 397 data setelah evaluasi.

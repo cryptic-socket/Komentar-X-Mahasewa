@@ -1,13 +1,13 @@
 ﻿ID_Baris,Komentar_Bersih,Komentar_Final_AI,Label_Final,Sumber_Label,Prediksi,Benar
 293,profesi ini boleh gak dimasukin ke cv sebagai freelance,profesi boleh gak dimasukin cv freelance,Negatif,Manual_tim,Negatif,True
-290,mahasiswa semester piro kirokiro,mahasiswa semester piro kirokiro,Netral,Lexicon_belum_direview,Netral,True
+39,orang spanyol itu,orang spanyol,Netral,Lexicon_belum_direview,Negatif,False
 153,theyre not even trying to hide it anymore,theyre not even trying to hide it anymore,Netral,Lexicon_belum_direview,Netral,True
 388,masih ada aja orangorang kayak gini,ada orangorang kayak gin,Netral,Lexicon_belum_direview,Netral,True
-39,orang spanyol itu,orang spanyol,Netral,Lexicon_belum_direview,Negatif,False
+320,karyawan dapur mbg inimah yg disuruh demo,karyawan dapur mbg inimah suruh demo,Netral,Lexicon_belum_direview,Netral,True
 53,mereka lupa abaknya kuliah di mana wajar lah kalo mereka bingung,lupa abaknya kuliah mana wajar lah bingung,Netral,Lexicon_belum_direview,Netral,True
 172,aturan sekalian tanya jurusan apa fakultas apa ipk berapa semester berapa sks berapa dekannya siapa kemudian pingsanmulutnya berbusa,atur sekali tanya jurus apa fakultas apa ipk berapa semester berapa sks berapa dekan siapa kemudian pingsanmulutnya busa,Netral,Lexicon_belum_direview,Netral,True
 255,yaallah pajak gue dipake buat beginian ga iklas gue taeee,yaallah pajak gue dipake buat begini ga iklas gue taeee,Negatif,Manual_tim,Negatif,True
-371,heleh wkwk,heleh wkwk,Negatif,Manual_tim,Negatif,True
+367,pada tua tua banget mukanya,tua tua muka,Negatif,Manual_tim,Negatif,True
 194,ngomong apaansi luu,ngomong apaansi luu,Netral,Lexicon_belum_direview,Netral,True
 44,kok mahasiswaaaaa,kok mahasiswaaaaa,Negatif,Manual_tim,Negatif,True
 365,guoblok,guoblok,Netral,Lexicon_belum_direview,Netral,True
@@ -17,7 +17,7 @@
 115,kok gini amat,kok gin,Negatif,Manual_tim,Negatif,True
 6,bukan generalisir ya tapi muka yang real mahasiswa itu keliatan sih kalau ini sekelebat aja dah ga meyakinkan,bukan generalisir tapi muka real mahasiswa liat kalau kelebat ga yakin,Negatif,Manual_tim,Negatif,True
 240,kalo ngebelapro ngapain demo bangsat,ngebelapro ngapain demo bangsat,Negatif,Manual_tim,Netral,False
-124,almetnya pada gak fitting dulu kah,almetnya gak fitting dulu,Negatif,Manual_tim,Negatif,True
+124,almetnya pada gak fitting dulu kah,almetnya gak fitting dulu,Negatif,Manual_tim,Netral,False
 45,kok rambut boleh kuning,kok rambut kuning,Negatif,Manual_tim,Negatif,True
 355,jancokk,jancokk,Netral,Lexicon_belum_direview,Netral,True
 309,mahasiswa mana anyeng buuk siga jeroan kabel karoneng kitu,mahasiswa mana anyeng buuk siga jeroan kabel karoneng kitu,Netral,Lexicon_belum_direview,Negatif,False
@@ -36,15 +36,15 @@
 131,bentar lagi pasti ada yang ngulitin,bentar pasti yang ngulitin,Netral,Lexicon_belum_direview,Netral,True
 260,itu sih jamet jamet kampung asal mungut dikasih jaket almamater herannya pemerintahan masih pake cara cara beginian dikiranya rakyat itu tolol bisa ditipu yang tolol justru pemerintah,jamet jamet kampung asal mungut kasih jaket almamater heran perintah pake cara cara begini kira rakyat tolol tipu tolol justru perintah,Negatif,Lexicon_belum_direview,Negatif,True
 212,anying uyuhan budget cepe daek ngagadekeun kondisi nagara rudet,anying uyuh budget cepe daek ngagadekeun kondisi nagara rudet,Negatif,Lexicon_belum_direview,Negatif,True
-366,yg harusnya ditanya dagang cilok dimana lu,harus tanya dagang cilok lu,Netral,Lexicon_belum_direview,Netral,True
+349,ini acara deklarasi sumpah pemuda yang digelar polda bukan demo spontan bela pemerintah ada peserta lain yang mengaku bukan mahasiswa dan dibayar jadi publik wajar bertanya tapi status orang di video ini tetap perlu dicek penyelenggara harus terbuka soal siapa yang diundang,acara deklarasi sumpah pemuda gelar polda bukan demo spontan bela perintah serta aku bukan mahasiswa bayar jadi publik wajar tanya status orang video tetap perlu cek selenggara buka soal siapa yang undang,Netral,Manual_tim,Negatif,False
 176,yaela masa mahasiswa begitu rupanya,yaela masa mahasiswa rupa,Negatif,Manual_tim,Negatif,True
 100,mereka ini hidupnya udah seenak apa sih,ini hidup enak apa,Negatif,Manual_tim,Netral,False
 356,ko bisa mau sihh,ko mau sihh,Netral,Lexicon_belum_direview,Negatif,False
 252,ini suruhan antek2 asengditanya dr kampus mana hah heh hoh,suruh antek2 asengditanya dr kampus mana hah heh hoh,Netral,Lexicon_belum_direview,Netral,True
 84,komuk nya mahasiswa banget,komuk mahasiswa,Negatif,Lexicon_belum_direview,Negatif,True
 292,supir truk dikasih almamater,supir truk kasih almamater,Netral,Lexicon_belum_direview,Netral,True
-167,mahasiswa kebon kacang kali tuh,mahasiswa kebon kacang kali,Netral,Lexicon_belum_direview,Negatif,False
-58,undira udah ngasih statement ya itu bukan mahasiswanya,undira ngasih statement itu bukan mahasiswa,Netral,Manual_tim,Negatif,False
+75,lah dah keliatan ini mah money money money must be funny,lah liat mah money money money must be funny,Netral,Lexicon_belum_direview,Netral,True
+383,demo apa kampanye bang,demo apa kampanye bang,Netral,Lexicon_belum_direview,Netral,True
 299,dibayar negara si jadi sewaan gini gak punya harga diri banget jadi manusia,bayar negara si jadi sewa gin gak punya harga diri jadi manusia,Negatif,Manual_tim,Negatif,True
 334,pada jamet,jamet,Negatif,Lexicon_belum_direview,Negatif,True
 256,masih mudamuda jangan mau dijadikan pengkhianat demi mendapatkan uang jajan hormati kpd para pahlawan yg telah gugur utk berdirinya negara indonesia ini,mudamuda jangan mau jadi khianat dapat uang jajan hormat kpd pahlawan gugur utk diri negara indonesia,Negatif,Manual_tim,Negatif,True
@@ -71,11 +71,11 @@
 43,sampah,sampah,Negatif,Lexicon_belum_direview,Netral,False
 372,kasian masyarakat miskin d bohongi pemerintah,kasi masyarakat miskin d bohong perintah,Negatif,Manual_tim,Negatif,True
 110,nama lengkap dino dino riko syukuhihihi parrah,nama lengkap dino dino riko syukuhihihi parrah,Netral,Lexicon_belum_direview,Negatif,False
-383,demo apa kampanye bang,demo apa kampanye bang,Netral,Lexicon_belum_direview,Netral,True
+362,11 12 sama mahasiswa yg nemuin pak wapres beberapa bulan lalu,11 12 mahasiswa nemuin pak wapres beberapa bulan lalu,Netral,Lexicon_belum_direview,Netral,True
 325,muke lo udh berkerak,muke lo kerak,Netral,Lexicon_belum_direview,Netral,True
-320,karyawan dapur mbg inimah yg disuruh demo,karyawan dapur mbg inimah suruh demo,Netral,Lexicon_belum_direview,Netral,True
+290,mahasiswa semester piro kirokiro,mahasiswa semester piro kirokiro,Netral,Lexicon_belum_direview,Negatif,False
 393,gila ya si raffi duit banyak tp bayar receh manusia sprt ini,gila si raffi duit banyak tp bayar receh manusia sprt,Negatif,Manual_tim,Negatif,True
 342,masa mau nyebut nama kampus sendiri aja nanya dulu,masa mau nyebut nama kampus sendiri nanya dulu,Negatif,Manual_tim,Negatif,True
-352,gembellll,gembellll,Netral,Lexicon_belum_direview,Netral,True
+167,mahasiswa kebon kacang kali tuh,mahasiswa kebon kacang kali,Netral,Lexicon_belum_direview,Negatif,False
 147,kok mukanya mahasiswa,kok muka mahasiswa,Negatif,Manual_tim,Negatif,True
 396,namanya juga sewaan wkwkwk ngang ngong jelass,nama sewa wkwkwk ngang ngong jelass,Negatif,Manual_tim,Negatif,True
