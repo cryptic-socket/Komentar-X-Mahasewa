@@ -31,8 +31,7 @@ from sklearn.model_selection import (
 PAKET_DIR = Path(__file__).resolve().parent
 ROOT = PAKET_DIR.parent.parent
 OUTPUT_DIRS = [
-    ROOT / "outputs" / "tables",
-    PAKET_DIR / "tables",
+    PAKET_DIR / "outputs" / "tables",
 ]
 
 RAW_CANDIDATES = [
