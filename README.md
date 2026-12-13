@@ -1,164 +1,294 @@
-# Komentar-X-Mahasewa — Analisis Sentimen dan Regular Expression
 
-Proyek Data Mining untuk menganalisis **komentar pengguna X tentang demonstrasi mahasiswa yang diduga dibayar untuk mendukung pemerintah**. Fokus penelitian adalah isi dan sentimen komentar yang dikumpulkan, **bukan pembuktian benar atau tidaknya dugaan tersebut**.
+# Komentar-X-Mahasewa
 
-README ini mencatat alur kerja, **progres yang sudah dikerjakan**, cara menjalankan kode, serta batasan hasil analisis. Kode dan keluaran yang dimaksud mengacu pada proyek `Komentar-X-Mahasewa-Rapi` dengan `analisis_regex.py` versi revisi.
+**Analisis sentimen komentar pengguna X mengenai dugaan mahasiswa dibayar untuk mendukung pemerintah, menggunakan TF-IDF dan Logistic Regression.**
 
-## 1. Ringkasan progres proyek
+![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)
+![Machine Learning](https://img.shields.io/badge/Metode-TF--IDF%20%2B%20Logistic%20Regression-4C78A8)
+![Workflow](https://img.shields.io/badge/Workflow-CRISP--DM-64748B)
 
-| Tahap | Status | Hasil / keterangan |
-|---|---|---|
-| Pengumpulan data X | Selesai | `dataset_komentar_x.csv` berisi **442 komentar mentah** |
-| Preprocessing awal untuk model | Sudah tersedia | `dataset_bersih.csv` berisi **401 komentar**; hasil ini berasal dari pipeline proyek awal |
-| Pelabelan sentimen | Sudah dilakukan, belum semuanya tervalidasi manual | **192 komentar** telah direview tim, **209 komentar** masih memakai label lexicon |
-| Klasifikasi sentimen | Sudah dieksperimenkan | Model utama eksperimen: TF-IDF + Logistic Regression; akurasi pada satu pembagian test **76,25%** |
-| Implementasi RegExp | **Selesai untuk tugas RegExp** | Cleaning pada 442 komentar mentah dan audit **14 pola** |
-| Berkas tugas RegExp | **Siap dihasilkan melalui kode** | CSV hasil cleaning dan catatan insight dibuat otomatis |
-| Validasi manual seluruh kecocokan RegExp | **Belum selesai** | Sampel sudah disediakan; belum semua *false positive/false negative* diaudit |
+Proyek UAS **Data Mining** ini mengolah komentar pada akun X **@txtruangpodcast** yang membahas isu demonstrasi mahasiswa. Analisis dilakukan melalui audit dan pembersihan data, *exploratory data analysis* (EDA), pemodelan klasifikasi sentimen, serta pemeriksaan kesalahan prediksi. Kelas sentimen yang digunakan adalah **Negatif** dan **Netral**.
 
-> **Perbedaan jumlah data:** `442` adalah data mentah. `432` adalah hasil cleaning khusus tugas RegExp (10 teks menjadi kosong). `401` adalah dataset dari preprocessing awal untuk model sentimen. Ketiganya berasal dari tahapan yang **berbeda**, jadi jangan menyamakan hasil RegExp 432 baris dengan dataset model 401 baris.
+> **Catatan:** Hasil analisis hanya menggambarkan sampel komentar yang dikumpulkan, bukan keseluruhan opini pengguna X. Label otomatis dan prediksi model masih dapat mengandung kesalahan.
 
-## 2. Progres pengerjaan Regular Expression (RegExp)
+## Daftar Isi
 
-### 2.1. Persiapan data — selesai
+- [Pratinjau Hasil](#pratinjau-hasil)
+- [Fitur Utama](#fitur-utama)
+- [Teknologi](#teknologi)
+- [Alur dan Struktur Proyek](#alur-dan-struktur-proyek)
+- [Instalasi dan Konfigurasi](#instalasi-dan-konfigurasi)
+- [Cara Penggunaan](#cara-penggunaan)
+- [Hasil Eksperimen](#hasil-eksperimen)
+- [Kontribusi Tim](#kontribusi-tim)
+- [Batasan dan Lisensi](#batasan-dan-lisensi)
 
-- Menggunakan `data/mentah/dataset_komentar_x.csv` dengan **442 komentar** sebagai masukan RegExp.
-- Memakai `analisis_regex.py` untuk membaca data, mendeteksi pola, dan membuat keluaran otomatis.
-- Tidak menimpa dataset mentah maupun 401 komentar berlabel yang digunakan model sentimen.
+## Pratinjau Hasil
 
-### 2.2. Pembersihan teks dengan RegExp — selesai
+Proyek berbasis **command-line interface (CLI)**, sehingga demo dilakukan melalui terminal. Berikut beberapa visualisasi hasil analisis yang dihasilkan program.
 
-Langkah cleaning yang diimplementasikan meliputi penghapusan URL dan mention, penghapusan tanda baca/emoji, mempertahankan isi hashtag tanpa `#`, mengubah teks menjadi huruf kecil, membatasi pengulangan huruf tertentu, menormalisasi sebagian singkatan, dan merapikan spasi. Kata negasi (misalnya `tidak`, `bukan`) tidak sengaja dihapus.
+| Evaluasi model | Analisis bigram |
+|:--:|:--:|
+| ![Confusion matrix klasifikasi](hasil/grafik_03_confusion_matrix.png) | ![Bigram per kelas sentimen](uas/paket-2/outputs/figures/bigram_per_kelas.png) |
+| **Confusion matrix** pada 80 data uji | **Frasa dua kata** yang sering muncul pada tiap kelas |
 
-**Contoh sebelum–sesudah:**
+**Ringkasan kinerja model terpilih:**
 
-| Sebelum | Sesudah |
-|---|---|
-| `@txtruangpodcast bloon banget🤣` | `bloon banget` |
-| `@txtruangpodcast Si lancar tuh ngomongnya` | `si lancar tuh ngomongnya` |
-
-**Hasil saat dijalankan:** **442** komentar mentah → **432** komentar dengan teks hasil RegExp → **10** komentar menjadi kosong. ID baris asal tetap dicatat agar proses dapat ditelusuri.
-
-### 2.3. Deteksi pola teks dan topik — selesai
-
-Sebanyak **14 pola RegExp** digunakan, mencakup `mention`, `url`, `hashtag`, `angka`, `huruf_berulang_3plus`, `tawa`, `negasi`, dan tujuh indikator tema: demonstrasi, mahasiswa/kampus, dugaan bayaran, mobilisasi, keaslian identitas, pemerintah, serta penampilan.
-
-Contoh pola:
-
-```python
-'url': r'\b(?:https?://|www\.)[^\s<>]+'
-'negasi': r'\b(?:tidak|tak|bukan|belum|jangan|nggak|ngga|gak|ga|gk|enggak|gada|gaada)\b'
-'tema_dugaan_bayaran': r'\b(?:bayar(?:an)?|di[\s-]?bayar|nyewa|sewa(?:an)?|di[\s-]?sewa)\b'
-'tema_mobilisasi': r'\b(?:mobilisasi|dimobilisasi|memobilisasi|pengerahan)\b'
-```
-
-### 2.4. Revisi berdasarkan diskusi tim — selesai
-
-- **Cakupan sampel diperluas:** sebelumnya audit hanya mengambil contoh dari beberapa nama pola. Sekarang program menggunakan `for name in PATTERNS.keys()` agar **setiap pola** mendapat maksimal empat sampel jika ada kecocokan.
-- **`mobilisasi` dipisah dari dugaan bayaran:** pengerahan peserta tidak selalu berarti peserta dibayar. Sekarang terdapat kategori `tema_mobilisasi` tersendiri.
-- **Ditambahkan bukti audit:** jumlah kecocokan dan contoh per pola disimpan ke CSV, termasuk pola yang memiliki nol kecocokan.
-- Perubahan tersebut memperjelas pemeriksaan RegExp, **tidak otomatis mengubah label sentimen atau akurasi model**.
-
-### 2.5. Pengujian dan hasil teramati — selesai untuk tahap implementasi
-
-Kode telah dijalankan kembali pada dataset di proyek. Ringkasan hasil:
-
-| Pengukuran | Hasil |
+| Metrik | Nilai |
 |---|---:|
-| Komentar mentah yang diproses | 442 |
-| Komentar hasil cleaning yang tidak kosong | 432 |
-| Komentar yang menjadi kosong | 10 |
-| Pola RegExp yang diperiksa | 14 |
-| Komentar mentah unik dalam gabungan sampel audit | 38 |
-| Entri contoh yang dicatat berdasarkan pola | 49 |
-| URL terdeteksi pada komentar mentah | 31 komentar |
-| Mention terdeteksi pada komentar mentah | 413 komentar |
-| Hashtag terdeteksi pada komentar mentah | 1 komentar |
+| Model | Logistic Regression |
+| Representasi teks | TF-IDF unigram |
+| Data unik untuk pemodelan | 397 komentar |
+| Data latih / uji | 317 / 80 |
+| Rata-rata macro F1 (5-fold CV, data latih) | 65,89% |
+| **Accuracy data uji** | **73,75%** |
+| **Macro F1 data uji** | **71,81%** |
+| Prediksi benar / salah | 59 / 21 |
 
-Pada **401 komentar berlabel**, indikator `tema_mahasiswa_kampus` cocok dengan **132** komentar, `tema_dugaan_bayaran` dengan **38**, `tema_demonstrasi` dengan **34**, dan `tema_mobilisasi` dengan **0**. Angka-angka ini adalah **jumlah komentar yang memuat pola**, bukan banyaknya kata, label sentimen, atau bukti bahwa dugaan dalam komentar benar. Satu komentar dapat masuk beberapa tema sekaligus.
+## Fitur Utama
 
-### 2.6. Catatan progres selanjutnya
+- **Audit dan persiapan data:** memeriksa kualitas 442 komentar mentah, melakukan pembersihan berbasis *regular expression* (RegExp), serta memeriksa duplikasi dan noise seperti mention dan URL.
+- **EDA dan analisis bahasa:** menampilkan distribusi kelas, statistik karakter dan kata, serta frekuensi *bigram* untuk sentimen Negatif dan Netral.
+- **Klasifikasi sentimen:** membangun pipeline TF-IDF unigram dan membandingkan Logistic Regression, Linear SVM, Naive Bayes, serta Dummy Classifier menggunakan 5-fold cross-validation pada data latih.
+- **Audit pipeline (Paket 1):** memeriksa integritas pemisahan data latih–uji, mengaudit potensi *data leakage*, serta menyediakan demo prediksi komentar.
+- **Eksperimen penyaringan (Paket 3):** membandingkan performa dataset penuh dengan dataset yang disaring berdasarkan indikasi URL/spam.
+- **Evaluasi kesalahan (Paket 4):** membandingkan hasil pada subset berlabel manual dan leksikon, membuat confusion matrix, serta mengelompokkan 21 kesalahan prediksi.
+- **Satu pintu eksekusi:** menjalankan klasifikasi dan analisis Paket 2–4 melalui `src/program_integrasi.py`, sementara audit dan demo Paket 1 tersedia melalui opsi CLI.
 
-- [x] Membaca dataset mentah dan membuat aturan cleaning.
-- [x] Menerapkan pola RegExp dan menghasilkan CSV hasil.
-- [x] Menguji seluruh pola serta mengambil sampel dari setiap kategori.
-- [x] Menerapkan revisi tema mobilisasi dari diskusi tim.
-- [x] Menyusun catatan/insight hasil RegExp.
-- [ ] Memeriksa lebih lanjut kecocokan salah dan pola yang terlewat secara manual (*false positive* dan *false negative*), jika evaluasi ketepatan pola dibutuhkan.
-- [ ] Menguji pengaruh perubahan hasil cleaning RegExp terhadap klasifikasi sentimen dalam eksperimen terpisah; **belum dilakukan**.
+## Teknologi
 
-## 3. Berkas RegExp untuk tugas dosen
+| Teknologi / Library | Kegunaan |
+|---|---|
+| Python 3 | Bahasa pemrograman utama |
+| pandas, NumPy | Pengolahan dan analisis dataset |
+| `re` (RegExp), Sastrawi | Pembersihan teks dan prapemrosesan pada modul terkait |
+| scikit-learn | TF-IDF, pembagian data, pelatihan model, cross-validation, dan evaluasi |
+| Matplotlib | Visualisasi hasil analisis |
+| joblib | Penyimpanan serta pemuatan model terlatih |
+| Git dan GitHub | Kolaborasi dan pengelolaan versi |
 
-Dosen meminta tiga keluaran:
+## Alur dan Struktur Proyek
 
-| No. | Berkas | Lokasi |
-|---|---|---|
-| 1 | **Raw data CSV** | `data/mentah/dataset_komentar_x.csv` |
-| 2 | **Data hasil RegExp CSV** | `hasil_regex/siap_kumpul/data_hasil_regexp.csv` |
-| 3 | **Catatan / insight RegExp** | `hasil_regex/siap_kumpul/catatan_insight_regexp.md` |
+Proses analisis mengikuti kerangka **CRISP-DM**: *Business Understanding → Data Understanding → Data Preparation → Modeling → Evaluation → Deployment* (penyimpanan model dan demo lokal).
 
-`data_hasil_regexp.csv` berisi **ID baris sumber dan teks yang sudah dibersihkan**, sehingga perubahan dari raw data lebih mudah diperiksa. File `hasil_regex/02_contoh_perbandingan_sebelum_sesudah.csv` tersedia sebagai bukti tambahan. Keluaran audit lain tidak harus dikumpulkan jika dosen hanya meminta tiga berkas di atas.
-
-## 4. Cara menjalankan (Windows / VS Code)
-
-1. Buka folder utama proyek (yang memuat `analisis_regex.py` dan `requirements.txt`) di VS Code.
-2. Jalankan perintah berikut di terminal PowerShell:
-
-```powershell
-py -m pip install -r requirements.txt
-py analisis_regex.py
+```mermaid
+flowchart LR
+    A[442 komentar mentah] --> B[Audit dan pembersihan]
+    B --> C[401 komentar berlabel]
+    C --> D[397 komentar unik]
+    D --> E[EDA dan bigram]
+    D --> F[Split 317 latih / 80 uji]
+    F --> G[TF-IDF + pemilihan model]
+    G --> H[Evaluasi dan analisis kesalahan]
+    H --> I[Model tersimpan dan demo CLI]
 ```
 
-3. Ambil dua hasil RegExp di `hasil_regex/siap_kumpul/`. Kode menampilkan ringkasan di terminal dan menyimpan detail pengujian di `hasil_regex/`.
-
-Untuk menjalankan ulang **pemodelan sentimen** (alur terpisah dari tugas regex):
-
-```powershell
-py optimasi_model_sentimen.py
-```
-
-## 5. Struktur folder utama
+Struktur utama repository:
 
 ```text
-Komentar-X-Mahasewa-Rapi/
-├── README.md
-├── requirements.txt
-├── analisis_regex.py
-├── optimasi_model_sentimen.py
-├── PANDUAN_REGEX_MAHASEWA.md
-├── PENJELASAN_KODE.md
-├── LAPORAN_AUDIT_DAN_OPTIMASI.md
+Komentar-X-Mahasewa/
 ├── data/
-│   ├── mentah/dataset_komentar_x.csv
-│   ├── antara/dataset_bersih.csv
-│   ├── antara/dataset_siap_AI_konteks.csv
-│   ├── model/dataset_berlabel.csv
-│   └── validasi/hasil_validasi_label_192_bersih.csv
-├── hasil_regex/
-│   ├── siap_kumpul/
-│   │   ├── data_hasil_regexp.csv
-│   │   └── catatan_insight_regexp.md
-│   ├── 01_audit_regex_442_mentah.csv
-│   ├── 02_contoh_perbandingan_sebelum_sesudah.csv
-│   ├── 05b_contoh_per_pola_regex.csv
-│   └── 05c_cakupan_sampel_regex.csv
+│   ├── mentah/
+│   │   └── dataset_komentar_x.csv
+│   └── processed/
+│       └── dataset_397_unik_untuk_model.csv
 ├── hasil_optimasi/
-└── arsip/
+│   └── 01_dataset_401_label_gabungan.csv
+├── hasil/                         # Metrik, prediksi, grafik, dan model hasil eksperimen
+├── models/
+│   └── logreg_tfidf_mahasewa.joblib
+├── src/
+│   └── program_integrasi.py      # Program utama terintegrasi
+├── uas/
+│   ├── paket-1/                   # Audit pipeline dan demo
+│   ├── paket-2/                   # EDA, statistik linguistik, dan bigram
+│   ├── paket-3/                   # Audit data mentah dan eksperimen URL/spam
+│   └── paket-4/                   # Evaluasi sumber label dan error analysis
+├── uas_eda_klasifikasi.py        # Pemodelan dan evaluasi baseline
+└── README.md
 ```
 
-Beberapa file `hasil_regex/` baru akan muncul setelah program dijalankan. File output lain dari model maupun RegExp tetap tersimpan di subfolder masing-masing.
+Sebagian file dalam folder `hasil/`, `models/`, dan `uas/paket-*/outputs/` merupakan **keluaran yang dapat dibuat ulang** dengan menjalankan skrip terkait.
 
-## 6. Status dan keterbatasan pemodelan sentimen
+## Instalasi dan Konfigurasi
 
-- Dari 401 data berlabel, **192** label direview manual (180 Negatif, 12 Netral), sedangkan **209** masih label lexicon awal.
-- Terdapat **104 perubahan label** dari 192 hasil review. Gabungannya menghasilkan **248 Negatif, 153 Netral, 0 Positif**.
-- Setelah membuang dua baris teks duplikat untuk eksperimen model, ada **399 teks unik**, dibagi menjadi 319 training dan 80 testing.
-- Model eksperimen yang terpilih melalui CV training adalah **TF-IDF + Logistic Regression**, dengan akurasi satu pembagian test **76,25%**. Evaluasi nested CV pada eksperimen yang tersedia menghasilkan **70,43%**, dengan prosedur pemilihan kandidat yang tidak sepenuhnya identik.
-- Hasil tersebut **tidak boleh dianggap sebagai akurasi terhadap 401 label manual** karena 209 label belum direview. Dataset tanpa kelas Positif hanya mendukung klasifikasi **Negatif–Netral**.
-- Script RegExp tidak otomatis melatih ulang model atau meningkatkan akurasi.
+### 1. Persyaratan
 
-Detail evaluasi: `LAPORAN_AUDIT_DAN_OPTIMASI.md` dan `PENJELASAN_KODE.md`.
+- Python 3 dan `pip`
+- Git (untuk mengunduh repository)
+- Terminal seperti PowerShell, Command Prompt, atau terminal VS Code
 
-## 7. Catatan keamanan
+### 2. Unduh repository
 
-Jangan menyertakan `state.json` (data sesi login X), kredensial, atau folder `.git` saat membagikan ZIP kerja. Jika data sesi pernah ter-commit, menghapus file dari folder kerja saja **tidak** menghapusnya dari riwayat Git; akses sesi terkait perlu dicabut dan riwayat diperiksa.
+```powershell
+git clone https://github.com/cryptic-socket/Komentar-X-Mahasewa.git
+cd Komentar-X-Mahasewa
+```
+
+> Apabila versi integrasi terbaru belum digabungkan ke `main`, gunakan branch `feat/uas-integrasi` dengan `git switch feat/uas-integrasi`.
+
+### 3. Buat virtual environment (disarankan)
+
+**Windows PowerShell:**
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+**macOS / Linux:**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### 4. Install library
+
+Jika repository memiliki `requirements.txt`, gunakan:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+Jika belum tersedia, instal library utama yang digunakan proyek:
+
+```powershell
+python -m pip install pandas numpy scikit-learn matplotlib joblib Sastrawi
+```
+
+### 5. Konfigurasi data
+
+Program diproses secara **lokal** dan tidak memerlukan API key maupun berkas `.env` untuk alur klasifikasi yang didokumentasikan di sini. Pastikan kedua input berikut tersedia pada lokasi relatif yang sesuai:
+
+- `data/mentah/dataset_komentar_x.csv` — kumpulan komentar mentah.
+- `hasil_optimasi/01_dataset_401_label_gabungan.csv` — data dengan label akhir untuk pemodelan.
+
+Jalankan perintah dari **direktori utama repository**, bukan dari folder `src/` atau `uas/`. Program utama akan menghasilkan ulang data olahan, metrik evaluasi, dan model.
+
+## Cara Penggunaan
+
+### Menjalankan seluruh integrasi
+
+```powershell
+py src/program_integrasi.py
+```
+
+Perintah ini menjalankan empat tahap berturut-turut: **klasifikasi utama → EDA/bigram Paket 2 → audit/eksperimen Paket 3 → evaluasi Paket 4**.
+
+### Menjalankan fitur tertentu
+
+| Fitur | Perintah |
+|---|---|
+| Audit pipeline Paket 1 | `py src/program_integrasi.py --audit` |
+| Analisis bigram Paket 2 | `py src/program_integrasi.py --bigram` |
+| Audit dan eksperimen Paket 3 | `py src/program_integrasi.py --paket3` |
+| Evaluasi dan error analysis Paket 4 | `py src/program_integrasi.py --paket4` |
+| Prediksi komentar mentah | `py src/program_integrasi.py --prediksi "contoh komentar"` |
+| Prediksi teks yang sudah diproses | `py src/program_integrasi.py --teks-siap "contoh teks bersih"` |
+
+Contoh demo prediksi:
+
+```powershell
+py src/program_integrasi.py --prediksi "mahasiswa dari kampus mana?"
+```
+
+Demo memuat model yang tersimpan dalam `models/logreg_tfidf_mahasewa.joblib`. Jika model belum tersedia, jalankan program integrasi utama terlebih dahulu. **Label prediksi pada contoh tidak ditetapkan di README**, karena hasilnya harus berasal dari model yang dijalankan.
+
+> **Catatan reproduksibilitas:** Angka evaluasi berasal dari model yang diuji pada 80 data terpisah. Model `.joblib` yang disimpan setelah eksperimen dapat dilatih ulang memakai seluruh 397 data unik untuk keperluan demo; hasil demo bukan pengukuran akurasi data uji yang baru.
+
+## Hasil Eksperimen
+
+### 1. Ringkasan data
+
+| Tahap | Jumlah |
+|---|---:|
+| Komentar mentah | 442 |
+| Komentar berlabel akhir | 401 |
+| Label Negatif / Netral pada data berlabel | 248 / 153 |
+| Label hasil tinjauan manual / leksikon | 192 / 209 |
+| Data unik untuk model | 397 |
+| Negatif / Netral pada data unik | 245 / 152 |
+
+### 2. Perbandingan model
+
+| Model | Rata-rata macro F1 (5-fold CV) |
+|---|---:|
+| **Logistic Regression** | **65,89%** |
+| Linear SVM | 64,00% |
+| Naive Bayes | 40,96% |
+| Dummy Classifier (mayoritas) | 38,21% |
+
+Pada 80 data uji, confusion matrix model terpilih adalah:
+
+```text
+                  Prediksi
+                 Negatif  Netral
+Aktual Negatif      40       9
+Aktual Netral       12      19
+```
+
+### 3. Eksperimen tanpa URL/spam
+
+| Skenario | Data unik | Accuracy uji | Macro F1 uji |
+|---|---:|---:|---:|
+| Dataset penuh | 397 | 73,75% | 71,81% |
+| Dataset tersaring | 377 | 69,74% | 67,24% |
+
+Penyaringan mengeluarkan **20 komentar** dari dataset model. Hasil ini tidak berarti penyaringan URL/spam selalu menurunkan kinerja, karena komposisi data evaluasi ikut berubah antar-skenario.
+
+### 4. Evaluasi sumber label dan pola kesalahan
+
+| Sumber label pada data uji | Jumlah | Accuracy | Macro F1 |
+|---|---:|---:|---:|
+| Tinjauan manual tim | 40 | 77,50% | 43,66% |
+| Leksikon otomatis | 40 | 70,00% | 68,00% |
+| **Keseluruhan** | **80** | **73,75%** | **71,81%** |
+
+Subset manual berisi **39 data Negatif dan 1 Netral**, sehingga macro F1 pada subset tersebut harus dibaca dengan mempertimbangkan ketimpangan kelas.
+
+Dari **21 prediksi yang salah**, analisis Paket 4 mengidentifikasi:
+
+- **7** dugaan kekeliruan label acuan berbasis leksikon;
+- **7** sindiran atau sarkasme implisit;
+- **4** komentar singkat atau ambigu;
+- **2** bias kata topik atau negasi;
+- **1** kosakata tidak dikenal atau kesalahan pengetikan.
+
+Kategori *dugaan kekeliruan label* merupakan **temuan audit**, bukan bukti definitif bahwa label salah. Hasil terperinci tersimpan di `uas/paket-4/outputs/tables/`.
+
+
+## Kontribusi Tim
+
+Pengembangan dibagi menjadi empat paket agar setiap anggota dapat mengerjakan modul secara paralel sebelum diintegrasikan.
+
+| Anggota | NPM | Paket | Tanggung Jawab |
+|---|---|---|---|
+| **Athifah Ari Ghumaisha** | 140810240004 | **Paket 1 dan Integrasi** | Audit pipeline, pemeriksaan data leakage, demo prediksi, dan integrasi seluruh modul ke program utama. |
+| **Aisyah Zaimatun Nisa** | 140810240087 | **Paket 2** | EDA, analisis statistik linguistik, dan visualisasi bigram per kelas. |
+| **Nena Haryadi Puspanegara** | 140810240034 | **Paket 3** | Audit kualitas data mentah dan eksperimen penyaringan URL/spam. |
+| **Vivian Azarine Widyatna** | 140810240014 | **Paket 4** | Evaluasi berdasarkan sumber label serta analisis pola kesalahan prediksi. |
+
+
+Pengelolaan dan pengujian akhir dilakukan melalui repository kelompok: [cryptic-socket/Komentar-X-Mahasewa](https://github.com/cryptic-socket/Komentar-X-Mahasewa).
+
+## Batasan dan Lisensi
+
+### Batasan penelitian
+
+- Dataset akhir hanya memiliki kelas **Negatif** dan **Netral**; tidak ada kelas Positif.
+- Sebanyak **209 label leksikon** belum seluruhnya diverifikasi manual.
+- Evaluasi utama menggunakan **satu pembagian data latih–uji**, sehingga hasil pada pembagian lain dapat berbeda.
+- Teks singkat, penggunaan bahasa tidak baku, sarkasme, serta negasi dapat menimbulkan kesalahan klasifikasi.
+- Penggunaan ulang data komentar perlu memperhatikan privasi dan ketentuan platform sumber.
+
+### Lisensi
+
+Repository ini dikembangkan untuk **keperluan akademik**. **Lisensi open-source belum dicantumkan sebagai lisensi resmi proyek dalam README ini**, karena keberadaan dan jenis berkas `LICENSE` belum dikonfirmasi. Tanpa lisensi yang secara eksplisit mengizinkan penggunaan ulang, jangan menganggap kode maupun dataset bebas digunakan atau didistribusikan kembali.
+
+Jika seluruh anggota menyepakati lisensi tertentu, tambahkan berkas `LICENSE` pada root repository dan perbarui bagian ini sesuai lisensi yang dipilih. Ketentuan penggunaan **kode** dan **dataset komentar** perlu dipertimbangkan secara terpisah.
+
+---
+
+**Proyek UAS Data Mining · 2026**  
+Universitas Padjadjaran — Program Studi Teknik Informatika
