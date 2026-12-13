@@ -1,0 +1,4 @@
+﻿Subset,Sumber_Label,Jumlah_Data,Aktual_Negatif,Aktual_Netral,Prediksi_Benar,Prediksi_Salah,Accuracy,Macro_Precision,Macro_Recall,Macro_F1,Balanced_Accuracy,F1_Negatif,F1_Netral,TN_Neg_ke_Neg,Neg_salah_ke_Netral,Netral_salah_ke_Neg,Netral_ke_Netral,Catatan
+Validasi manual tim,Manual_tim,40,39,1,32,8,0.8,0.4848,0.4103,0.4444,0.4103,0.8889,0.0,32,7,1,0,"Subset manual hanya memuat 1 data Netral, sehingga F1 Netral pada subset ini tidak stabil dan menurunkan Macro F1; Accuracy lebih dipengaruhi kelas Negatif."
+Leksikon (otomatis),Lexicon_belum_direview,40,10,30,29,11,0.725,0.713,0.7833,0.7025,0.7833,0.6207,0.7843,9,1,10,20,"Label berasal dari leksikon otomatis yang belum direview manusia; sebagian kesalahan kemungkinan disebabkan label acuan yang keliru, bukan model."
+Total data uji,Semua,80,49,31,61,19,0.7625,0.7514,0.7409,0.7449,0.7409,0.8119,0.678,41,8,11,20,Pengujian utama 80 data uji (acuan laporan).
