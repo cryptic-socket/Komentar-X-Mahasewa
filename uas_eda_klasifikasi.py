@@ -785,39 +785,71 @@ def main():
             "Label_Final mengandung kelas tidak dikenal."
         )
 
-    # Menghapus komentar duplikat
-    df["__key"] = (
-        df["Komentar_Bersih"]
-        .str.lower()
-        .str.replace(r"\s+", " ", regex=True)
-    )
-
-    dup_labels = (
-        df.groupby("__key")[TARGET_COL]
-        .nunique()
-    )
-
-    if (dup_labels > 1).any():
-        raise ValueError(
-            "Ada teks sama dengan label berbeda. "
-            "Perlu audit sebelum deduplikasi."
+    
+    # Deduplikasi berdasarkan teks bersih dan input model
+    def kunci(teks):
+        return (
+            teks.astype(str)
+            .str.casefold()
+            .str.replace(r"\s+", " ", regex=True)
+            .str.strip()
         )
 
+    df["__key_bersih"] = kunci(df["Komentar_Bersih"])
+    df["__key_model"] = kunci(df[TEXT_COL])
+
+    # Cegah penghapusan otomatis jika label bertentangan
+    for col in ["__key_bersih", "__key_model"]:
+        konflik = df.groupby(col)[TARGET_COL].nunique()
+
+        if (konflik > 1).any():
+            raise ValueError(
+                f"Label bertentangan pada {col}. "
+                "Perlu audit manual."
+            )
+
+    # Hapus duplikat bertahap
     df_unique = (
         df.drop_duplicates(
-            subset="__key",
-            keep="first",
+            subset="__key_bersih",
+            keep="first"
         )
-        .drop(columns="__key")
+        .drop_duplicates(
+            subset="__key_model",
+            keep="first"
+        )
+        .drop(columns=["__key_bersih", "__key_model"])
     )
 
-    df = df.drop(columns="__key")
+    df = df.drop(
+        columns=["__key_bersih", "__key_model"]
+    )
 
-    if len(df) != 401 or len(df_unique) != 399:
+    if len(df) != 401 or len(df_unique) != 397:
         raise ValueError(
-            "Jumlah data berbeda dari dataset acuan "
-            "(401 berlabel, 399 unik). Periksa file input."
+            f"Jumlah data tidak sesuai: "
+            f"{len(df)} berlabel, "
+            f"{len(df_unique)} unik."
         )
+
+    # Simpan dataset unik untuk integrasi
+    folder_processed = ROOT / "data" / "processed"
+    folder_processed.mkdir(parents=True, exist_ok=True)
+
+    lokasi_csv = (
+        folder_processed / "dataset_397_unik_untuk_model.csv"
+    )
+
+    df_unique.to_csv(
+        lokasi_csv,
+        index=False,
+        encoding="utf-8-sig"
+    )
+
+    print(
+        f"[DATA MODEL] {len(df_unique)} komentar unik "
+        f"disimpan di {lokasi_csv}"
+    )
 
     # Menjalankan EDA
     stats = eda(
