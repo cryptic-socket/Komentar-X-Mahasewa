@@ -1,0 +1,8 @@
+﻿Metrik_Audit,Jumlah_Komentar,Total_Data_Mentah,Persentase,Keterangan
+Total komentar mentah,442,442,100.0,Seluruh baris pada dataset mentah sebelum penyaringan.
+Memuat mention @txtruangpodcast,412,442,93.21,Pemeriksaan literal case-insensitive terhadap '@txtruangpodcast'.
+Mengandung URL atau indikasi spam (http/www),31,442,7.01,Mendeteksi pola URL '\b(?:https?://|www\.)[^\s<>]+'.
+Duplikasi teks identik,0,442,0.0,Jumlah baris duplikat persis pada kolom Komentar mentah.
+Komentar kosong setelah penghapusan mention saja,1,442,0.23,Hanya menghapus pola mention @username lalu merapikan spasi.
+Komentar kosong setelah pembersihan RegExp menyeluruh,10,442,2.26,"Menggunakan fungsi regex_clean_preview() menyeluruh (URL, mention, tanda baca/emoji, normalisasi)."
+Komentar masih berisi teks setelah RegExp menyeluruh,432,442,97.74,Total komentar mentah dikurangi komentar yang menjadi kosong.

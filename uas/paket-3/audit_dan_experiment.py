@@ -28,8 +28,12 @@ from sklearn.model_selection import (
 
 # 1. KONFIGURASI PATH DAN IMPOR PIPELINE UTAMA
 
-ROOT = Path(__file__).resolve().parents[2]
-OUTPUT_TABLES = ROOT / "outputs" / "tables"
+PAKET_DIR = Path(__file__).resolve().parent
+ROOT = PAKET_DIR.parent.parent
+OUTPUT_DIRS = [
+    ROOT / "outputs" / "tables",
+    PAKET_DIR / "tables",
+]
 
 RAW_CANDIDATES = [
     ROOT / "data" / "raw" / "dataset_mentah_442.csv",
@@ -39,6 +43,8 @@ RAW_CANDIDATES = [
 ]
 
 LABELED_CANDIDATES = [
+    ROOT / "data" / "processed" / "dataset_397_unik_untuk_model.csv",
+    ROOT / "uas" / "paket-1" / "hasil" / "dataset_397_unik_untuk_model.csv",
     ROOT / "data" / "processed" / "dataset_401_label_gabungan.csv",
     ROOT / "data" / "dataset_401_label_gabungan.csv",
     ROOT / "hasil_optimasi" / "01_dataset_401_label_gabungan.csv",
@@ -184,8 +190,8 @@ def petakan_indikator_url(
     df_label: pd.DataFrame,
 ) -> pd.Series:
     """
-    Menandai komentar pada dataset berlabel 401 yang berasal dari komentar mentah
-    mengandung URL/indikasi spam (atau masih memuat pola URL pada teks bersih).
+    Menandai komentar pada dataset berlabel (397 unik maupun 401 gabungan) yang
+    berasal dari komentar mentah mengandung URL/indikasi spam.
     """
     raw_kopi = df_raw.copy()
     raw_kopi["__has_target"] = raw_kopi["Komentar"].str.contains(
@@ -199,30 +205,61 @@ def petakan_indikator_url(
     raw_401 = raw_kopi.loc[
         raw_kopi["__has_target"] & raw_kopi["__sc"].ne("")
     ].reset_index(drop=True)
+    raw_401["ID_Baris"] = (raw_401.index + 1).astype(str)
 
-    label_sc = df_label["Komentar_Bersih"].map(normalisasi_spasi).reset_index(drop=True)
+    label_df = df_label.reset_index(drop=True).copy()
+    label_df["__sc"] = label_df["Komentar_Bersih"].map(normalisasi_spasi)
 
-    if len(raw_401) != len(df_label) or not (raw_401["__sc"] == label_sc).all():
-        raise ValueError(
-            "Pemetaan 1-ke-1 antara dataset mentah dan dataset 401 gagal. "
-            "Periksa urutan atau isi file input."
+    if "ID_Baris" in label_df.columns:
+        label_df["__id_str"] = label_df["ID_Baris"].astype(str).str.strip()
+        dipetakan = label_df.merge(
+            raw_401[["ID_Baris", "__sc", "__has_url_raw"]],
+            left_on="__id_str",
+            right_on="ID_Baris",
+            how="left",
+            suffixes=("", "_raw"),
         )
+        if dipetakan["__sc_raw"].isna().any():
+            raise ValueError(
+                "Sebagian ID_Baris pada dataset berlabel tidak ditemukan di pemetaan data mentah."
+            )
+        if not (dipetakan["__sc"] == dipetakan["__sc_raw"]).all():
+            raise ValueError(
+                "Teks Komentar_Bersih tidak cocok dengan komentar mentah untuk ID_Baris terkait."
+            )
+        has_url_raw = dipetakan["__has_url_raw"].astype(bool)
+    elif len(raw_401) == len(label_df) and (raw_401["__sc"] == label_df["__sc"]).all():
+        has_url_raw = raw_401["__has_url_raw"].astype(bool)
+    else:
+        url_per_teks = raw_401.groupby("__sc")["__has_url_raw"].any()
+        has_url_raw = label_df["__sc"].map(url_per_teks)
+        if has_url_raw.isna().any():
+            raise ValueError(
+                "Pemetaan antara dataset mentah dan dataset berlabel gagal."
+            )
+        has_url_raw = has_url_raw.astype(bool)
 
     url_di_teks_label = (
-        df_label["Komentar_Bersih"].map(lambda s: bool(RX["url"].search(str(s))))
-        | df_label[TEXT_COL].map(lambda s: bool(RX["url"].search(str(s))))
+        label_df["Komentar_Bersih"].map(lambda s: bool(RX["url"].search(str(s))))
+        | label_df[TEXT_COL].map(lambda s: bool(RX["url"].search(str(s))))
     )
-    return (raw_401["__has_url_raw"] | url_di_teks_label).reset_index(drop=True)
+    return (has_url_raw | url_di_teks_label).reset_index(drop=True)
 
 
 def deduplikasi_untuk_model(df: pd.DataFrame) -> pd.DataFrame:
-    """Menghapus duplikat teks bersih sebelum split train/test, konsisten dengan skrip utama."""
+    """Menghapus duplikat teks bersih dan input model sebelum split train/test."""
     hasil = df.copy()
-    hasil["__key"] = hasil["Komentar_Bersih"].map(normalisasi_spasi)
-    duplikat_konflik = hasil.groupby("__key")[TARGET_COL].nunique()
-    if (duplikat_konflik > 1).any():
+    hasil["__key_bersih"] = hasil["Komentar_Bersih"].map(normalisasi_spasi)
+    hasil["__key_model"] = hasil[TEXT_COL].map(normalisasi_spasi)
+
+    if (hasil.groupby("__key_bersih")[TARGET_COL].nunique() > 1).any():
         raise ValueError("Ditemukan komentar identik dengan label berbeda.")
-    return hasil.drop_duplicates(subset="__key", keep="first").drop(columns="__key")
+    if (hasil.groupby("__key_model")[TARGET_COL].nunique() > 1).any():
+        raise ValueError("Ditemukan teks input model identik dengan label berbeda.")
+
+    hasil = hasil.drop_duplicates(subset="__key_bersih", keep="first")
+    hasil = hasil.drop_duplicates(subset="__key_model", keep="first")
+    return hasil.drop(columns=["__key_bersih", "__key_model"])
 
 
 def evaluasi_logreg(df_unik: pd.DataFrame, nama_skenario: str) -> dict:
@@ -327,7 +364,7 @@ def jalankan_eksperimen_tanpa_spam(
 
 def main():
     raw_path = cari_berkas(RAW_CANDIDATES, "Dataset mentah (442 komentar)")
-    labeled_path = cari_berkas(LABELED_CANDIDATES, "Dataset berlabel (401 komentar)")
+    labeled_path = cari_berkas(LABELED_CANDIDATES, "Dataset berlabel (397 unik / 401 gabungan)")
 
     print(f"[INPUT MENTAH]   {raw_path}")
     print(f"[INPUT BERLABEL] {labeled_path}")
@@ -335,17 +372,20 @@ def main():
     df_raw = pd.read_csv(raw_path, encoding="utf-8-sig", dtype=str, keep_default_na=False)
     df_label = pd.read_csv(labeled_path, encoding="utf-8-sig", dtype=str, keep_default_na=False)
 
-    OUTPUT_TABLES.mkdir(parents=True, exist_ok=True)
-
     # 1. Audit kualitas data mentah
     tabel_audit = audit_kualitas_data_mentah(df_raw)
-    path_audit = OUTPUT_TABLES / "audit_kualitas_data_mentah.csv"
-    tabel_audit.to_csv(path_audit, index=False, encoding="utf-8-sig")
 
     # 2. Eksperimen pembanding tanpa URL/spam
     tabel_eksperimen, info = jalankan_eksperimen_tanpa_spam(df_raw, df_label)
-    path_eksperimen = OUTPUT_TABLES / "eksperimen_tanpa_spam.csv"
-    tabel_eksperimen.to_csv(path_eksperimen, index=False, encoding="utf-8-sig")
+
+    saved_paths = []
+    for out_dir in OUTPUT_DIRS:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        path_audit = out_dir / "audit_kualitas_data_mentah.csv"
+        path_eksperimen = out_dir / "eksperimen_tanpa_spam.csv"
+        tabel_audit.to_csv(path_audit, index=False, encoding="utf-8-sig")
+        tabel_eksperimen.to_csv(path_eksperimen, index=False, encoding="utf-8-sig")
+        saved_paths.extend([path_audit, path_eksperimen])
 
     print("\n=== AUDIT KUALITAS DATA MENTAH (442 KOMENTAR) ===")
     print(tabel_audit[["Metrik_Audit", "Jumlah_Komentar", "Persentase"]].to_string(index=False))
@@ -369,8 +409,8 @@ def main():
         ].to_string(index=False)
     )
 
-    print(f"\n[SIMPAN] {path_audit}")
-    print(f"[SIMPAN] {path_eksperimen}")
+    for p in saved_paths:
+        print(f"[SIMPAN] {p}")
 
 
 if __name__ == "__main__":
