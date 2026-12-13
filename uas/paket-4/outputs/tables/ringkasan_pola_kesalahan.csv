@@ -1,6 +1,6 @@
 ﻿Pola_Kesalahan,Jumlah,Netral_jadi_Negatif,Negatif_jadi_Netral,Dari_Manual,Dari_Leksikon,Rata2_Keyakinan,Contoh_ID,Persen
-A. Dugaan label acuan keliru (leksikon),7,7,0,0,7,0.535,"110, 154, 167, 181, 238, 306, 309",36.8
-B. Sindiran/sarkasme implisit,6,0,6,6,0,0.533,"2, 67, 81, 83, 100, 113",31.6
-C. Kosakata tidak dikenal / salah ketik,1,0,1,1,0,0.543,240,5.3
-D. Komentar pendek/ambigu tanpa konteks,4,3,1,0,4,0.505,"43, 16, 39, 356",21.1
-E. Bias kata topik/negasi,1,1,0,1,0,0.53,58,5.3
+A. Dugaan label acuan keliru (leksikon),7,7,0,0,7,0.534,"110, 154, 167, 181, 238, 306, 309",33.3
+B. Sindiran/sarkasme implisit,7,0,7,7,0,0.525,"2, 67, 81, 83, 100, 113, 124",33.3
+C. Kosakata tidak dikenal / salah ketik,1,0,1,1,0,0.542,240,4.8
+D. Komentar pendek/ambigu tanpa konteks,4,3,1,0,4,0.506,"43, 16, 39, 356",19.0
+E. Bias kata topik/negasi,2,2,0,1,1,0.526,"290, 349",9.5

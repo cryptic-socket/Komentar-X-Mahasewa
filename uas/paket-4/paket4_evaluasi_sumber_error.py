@@ -1,30 +1,33 @@
 """
 PAKET KERJA 4 - UAS Data Mining (Mahasewa)
 Evaluasi Terpisah Berdasarkan Sumber Anotasi (Manual vs Leksikon)
-dan Analisis Galat (Error Analysis) 19 prediksi keliru.
+dan Analisis Galat (Error Analysis) 21 prediksi keliru.
+
+REVISI: memakai 397 data unik (deduplikasi dua tahap: Komentar_Bersih lalu
+Komentar_Final_AI), sama dengan uas_eda_klasifikasi.py versi terbaru di main.
 
 Cara menjalankan (dari folder utama repo):
     py uas/paket-4/paket4_evaluasi_sumber_error.py
 
 Masukan:
-    data/processed/dataset_401_label_gabungan.csv   (kolom target: Label_Final)
-    (cadangan: hasil_optimasi/01_dataset_401_label_gabungan.csv)
+    data/processed/dataset_397_unik_untuk_model.csv (kolom target: Label_Final)
+    (cadangan: dataset 401 gabungan + deduplikasi dua tahap -> 397)
     data/raw/dataset_mentah_442.csv                  (untuk teks mentah)
     (cadangan: data/mentah/dataset_komentar_x.csv)
 
 Keluaran (di uas/paket-4/outputs/):
     tables/evaluasi_manual_vs_lexicon.csv
-    tables/error_analysis_19_salah.csv
+    tables/error_analysis_<N>_salah.csv   (N = jumlah prediksi keliru, saat ini 21)
     tables/ringkasan_pola_kesalahan.csv
     figures/confusion_matrix_manual_vs_lexicon.png
     ringkasan_paket4.md   (bahan bab Evaluasi laporan)
 
 Catatan metodologi:
 - Konfigurasi model, SEED, deduplikasi dan pembagian 80:20 SAMA PERSIS
-  dengan uas_eda_klasifikasi.py, sehingga 80 data uji dan 19 kesalahan
+  dengan uas_eda_klasifikasi.py, sehingga 80 data uji dan 21 kesalahan
   yang dianalisis adalah data yang sama dengan hasil pengujian utama
-  (Accuracy 76,25%, Macro F1 74,49%).
-- TF-IDF ada di dalam Pipeline, jadi .fit() hanya pada 319 data latih
+  (Accuracy 73,75%, Macro F1 71,81%).
+- TF-IDF ada di dalam Pipeline, jadi .fit() hanya pada 317 data latih
   dan .transform() pada 80 data uji (tidak ada kebocoran data).
 - Skrip ini TIDAK menimpa hasil evaluasi model utama.
 """
@@ -72,13 +75,11 @@ NAMA_SUMBER = {
     "Lexicon_belum_direview": "Leksikon (otomatis)",
 }
 
-# Nilai acuan dari dokumen panduan tim (untuk verifikasi otomatis)
+# Nilai acuan = hasil uas_eda_klasifikasi.py (main, 397 data unik) untuk verifikasi otomatis
 ACUAN = {
-    "akurasi_total": 0.7625,
-    "macro_f1_total": 0.7449,
-    "jumlah_salah": 19,
-    "Manual_tim": {"akurasi": 0.8000, "macro_f1": 0.4444},
-    "Lexicon_belum_direview": {"akurasi": 0.7250, "macro_f1": 0.7025},
+    "akurasi_total": 0.7375,
+    "macro_f1_total": 0.7181,
+    "jumlah_salah": 21,
 }
 
 
@@ -105,11 +106,15 @@ def make_model() -> Pipeline:
 # ============================================================
 
 def baca_data():
-    path_401 = cari_file([
+    path_397 = next((p for p in [
+        ROOT / "data" / "processed" / "dataset_397_unik_untuk_model.csv",
+        ROOT / "uas" / "paket-1" / "hasil" / "dataset_397_unik_untuk_model.csv",
+    ] if p.is_file()), None)
+    path_401 = path_397 or cari_file([
         ROOT / "data" / "processed" / "dataset_401_label_gabungan.csv",
         ROOT / "data" / "dataset_401_label_gabungan.csv",
         ROOT / "hasil_optimasi" / "01_dataset_401_label_gabungan.csv",
-    ], "dataset_401_label_gabungan.csv")
+    ], "dataset_397_unik_untuk_model.csv / dataset_401_label_gabungan.csv")
     path_raw = cari_file([
         ROOT / "data" / "raw" / "dataset_mentah_442.csv",
         ROOT / "data" / "mentah" / "dataset_komentar_x.csv",
@@ -128,11 +133,26 @@ def baca_data():
 
     df["Teks_Mentah"] = pasangkan_teks_mentah(df, raw)
 
-    df["__key"] = df["Komentar_Bersih"].str.lower().str.replace(r"\s+", " ", regex=True)
-    df_unique = df.drop_duplicates(subset="__key", keep="first").drop(columns="__key")
+    # Deduplikasi dua tahap (sama dengan uas_eda_klasifikasi.py di main):
+    # 1) teks Komentar_Bersih, 2) teks input model Komentar_Final_AI.
+    # Jika input sudah dataset 397, langkah ini tidak mengubah apa pun.
+    def kunci(teks):
+        return teks.astype(str).str.casefold().str.replace(r"\s+", " ", regex=True).str.strip()
 
-    if len(df) != 401 or len(df_unique) != 399:
-        raise ValueError("Jumlah data bukan 401 berlabel / 399 unik. Periksa file input.")
+    df["__k1"] = kunci(df["Komentar_Bersih"])
+    df["__k2"] = kunci(df[TEXT_COL])
+    for col in ["__k1", "__k2"]:
+        if (df.groupby(col)[TARGET_COL].nunique() > 1).any():
+            raise ValueError(f"Label bertentangan pada {col}. Perlu audit manual.")
+    df_unique = (
+        df.drop_duplicates(subset="__k1", keep="first")
+        .drop_duplicates(subset="__k2", keep="first")
+        .drop(columns=["__k1", "__k2"])
+    )
+
+    if len(df_unique) != 397:
+        raise ValueError(f"Jumlah data unik {len(df_unique)}, seharusnya 397. Periksa file input.")
+    print(f"[DATA UNIK]     {len(df_unique)} komentar unik untuk pemodelan")
     return df_unique
 
 
@@ -179,7 +199,7 @@ def latih_dan_prediksi(df_unique):
         df_unique, test_size=0.20, random_state=SEED, stratify=df_unique[TARGET_COL],
     )
     model = make_model()
-    model.fit(train[TEXT_COL], train[TARGET_COL])   # fit hanya pada 319 data latih
+    model.fit(train[TEXT_COL], train[TARGET_COL])   # fit hanya pada 317 data latih
 
     test = test.copy()
     test["Prediksi"] = model.predict(test[TEXT_COL])
@@ -292,7 +312,7 @@ RE_TANYA = re.compile(r"\b(?:apa|mana|berapa|brp|siapa|kenapa|ngapain|gimana|kok
                       flags=re.IGNORECASE)
 
 # Klasifikasi pola kesalahan hasil pembacaan manual (anggota Paket 4)
-# terhadap 19 komentar keliru pada split SEED=2026. Kunci = ID_Baris.
+# terhadap 21 komentar keliru pada split SEED=2026 (397 data unik). Kunci = ID_Baris.
 POLA_MANUAL = {
     # --- Label leksikon Netral, padahal isinya ejekan/umpatan -> model menebak Negatif
     154: ("A. Dugaan label acuan keliru (leksikon)", "Ejekan 'muka penjahat' jelas bernada negatif; label leksikon Netral kemungkinan salah."),
@@ -317,7 +337,9 @@ POLA_MANUAL = {
     43:  ("D. Komentar pendek/ambigu tanpa konteks", "Hanya satu kata 'sampah' (label Negatif sudah benar); bobot kata ini lemah sehingga prediksi ditentukan bias kelas (prob 0,51)."),
     356: ("D. Komentar pendek/ambigu tanpa konteks", "'ko bisa mau sihh' - heran, ambigu antara Netral dan Negatif."),
     # --- Kata topik / negasi bias ke kelas Negatif
-    58:  ("E. Bias kata topik/negasi", "Klarifikasi faktual (kampus beri pernyataan), tetapi 'bukan' + 'mahasiswa' sering muncul di komentar Negatif."),
+    124: ("B. Sindiran/sarkasme implisit", "Pertanyaan menyindir soal almamater yang 'gak fitting'; nada mengejek tanpa kata kasar."),
+    349: ("E. Bias kata topik/negasi", "Komentar panjang yang klarifikatif/berimbang, tetapi kata 'bayar' dan 'mahasiswa' (sering muncul di komentar Negatif) mendorong prediksi Negatif."),
+    290: ("E. Bias kata topik/negasi", "Pertanyaan bahasa Jawa 'semester piro kira-kira'; kata 'mahasiswa' mendorong prediksi Negatif."),
 }
 
 
@@ -425,7 +447,7 @@ def tulis_ringkasan(ev, salah, pola, train, path):
 
 Dihasilkan otomatis oleh `uas/paket-4/paket4_evaluasi_sumber_error.py`.
 Model: TF-IDF unigram + Logistic Regression (C=0,3; class_weight=balanced), SEED 2026,
-split 80:20 terstratifikasi (319 latih / 80 uji) - identik dengan pengujian utama.
+split 80:20 terstratifikasi (317 latih / 80 uji) dari 397 data unik - identik dengan pengujian utama.
 
 ## 1. Evaluasi per sumber anotasi (80 data uji)
 
@@ -446,7 +468,7 @@ split 80:20 terstratifikasi (319 latih / 80 uji) - identik dengan pengujian utam
 - Perbedaan ini menunjukkan bahwa **komposisi sumber label memengaruhi hasil evaluasi**: label manual condong ke Negatif
   karena 192 data manual dipilih berdasarkan prioritas audit (tidak acak), sedangkan label leksikon condong ke Netral.
 
-## 2. Analisis 19 prediksi keliru
+## 2. Analisis {len(salah)} prediksi keliru
 
 Total kesalahan: **{len(salah)}** dari 80 ({n_net_neg} Netral -> Negatif, {n_neg_net} Negatif -> Netral).
 - {lex_net_neg} dari {n_net_neg} kesalahan "Netral -> Negatif" berasal dari label **leksikon**.
@@ -460,7 +482,7 @@ Total kesalahan: **{len(salah)}** dari 80 ({n_net_neg} Netral -> Negatif, {n_neg
 {baris_pola}
 
 Rincian per komentar (teks mentah, probabilitas, kata pendorong prediksi, penjelasan) ada di
-`outputs/tables/error_analysis_19_salah.csv`.
+`outputs/tables/error_analysis_{len(salah)}_salah.csv`.
 
 ## 3. Mengapa F1 Netral ({pct(tot.F1_Netral)}) lebih rendah daripada F1 Negatif ({pct(tot.F1_Negatif)})?
 
@@ -497,13 +519,10 @@ def verifikasi(ev, salah):
         and abs(tot.Macro_F1 - ACUAN["macro_f1_total"]) < 0.001
         and len(salah) == ACUAN["jumlah_salah"]
     )
-    for i, s in enumerate(["Manual_tim", "Lexicon_belum_direview"]):
-        ok &= abs(ev.iloc[i].Accuracy - ACUAN[s]["akurasi"]) < 0.001
-        ok &= abs(ev.iloc[i].Macro_F1 - ACUAN[s]["macro_f1"]) < 0.001
     if ok:
-        print("[VERIFIKASI]   OK - angka sama dengan acuan dokumen tim (76,25% / 74,49% / 19 salah)")
+        print("[VERIFIKASI]   OK - sama dengan uas_eda_klasifikasi.py (73,75% / 71,81% / 21 salah)")
     else:
-        print("[VERIFIKASI]   PERINGATAN - angka berbeda dari acuan dokumen tim. Periksa dataset/versi library.")
+        print("[VERIFIKASI]   PERINGATAN - angka berbeda dari uas_eda_klasifikasi.py. Periksa dataset/versi library.")
 
 
 def main():
@@ -520,7 +539,7 @@ def main():
     ev_simpan.to_csv(OUT_TABLES / "evaluasi_manual_vs_lexicon.csv", index=False, encoding="utf-8-sig")
 
     salah = analisis_galat(model, train, test)
-    salah.to_csv(OUT_TABLES / "error_analysis_19_salah.csv", index=False, encoding="utf-8-sig")
+    salah.to_csv(OUT_TABLES / f"error_analysis_{len(salah)}_salah.csv", index=False, encoding="utf-8-sig")
 
     pola = ringkas_pola(salah)
     pola.to_csv(OUT_TABLES / "ringkasan_pola_kesalahan.csv", index=False, encoding="utf-8-sig")
