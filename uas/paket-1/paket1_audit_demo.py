@@ -24,6 +24,7 @@ from preprocessing_demo import (
 # 1. KONFIGURASI
 # ==================================================
 
+# Folder paket-1 dan sub-folder untuk menyimpan seluruh output audit & model
 PAKET = Path(__file__).resolve().parent
 HASIL = PAKET / 'hasil'
 
@@ -32,6 +33,7 @@ LAPORAN_PATH = HASIL / 'ringkasan_audit.json'
 
 
 def cari_root():
+    # Telusuri folder ke atas untuk menemukan root proyek yang berisi uas_eda_klasifikasi.py
     for lokasi in [PAKET, *PAKET.parents]:
         if (lokasi / 'uas_eda_klasifikasi.py').is_file():
             return lokasi
@@ -42,6 +44,7 @@ def cari_root():
 
 
 ROOT = cari_root()
+# Tambahkan folder root ke sys.path agar konfigurasi dan pembuat model utama bisa diimpor
 sys.path.insert(0, str(ROOT))
 
 from uas_eda_klasifikasi import (
@@ -53,12 +56,14 @@ from uas_eda_klasifikasi import (
 
 
 def normalisasi(teks):
+    # Ubah huruf menjadi kecil (casefold) dan rapikan spasi ganda agar perbandingan teks konsisten
     return re.sub(
         r'\s+', ' ', str(teks).casefold()
     ).strip()
 
 
 def cari_dataset():
+    # Cari file dataset berlabel akhir dari beberapa lokasi folder yang mungkin
     kandidat = [
         ROOT / 'data/processed/dataset_401_label_gabungan.csv',
         ROOT / 'data/dataset_401_label_gabungan.csv',
@@ -82,11 +87,13 @@ def cari_dataset():
 def baca_dataset():
     sumber = cari_dataset()
 
+    # Gunakan encoding utf-8-sig agar karakter BOM dari Excel/CSV Windows terbaca bersih
     df = pd.read_csv(
         sumber,
         encoding='utf-8-sig'
     )
 
+    # Pastikan tiga kolom utama tersedia sebelum diproses lebih lanjut
     wajib = [
         'Komentar_Bersih',
         TEXT_COL,
@@ -98,6 +105,7 @@ def baca_dataset():
             f'Kolom wajib belum lengkap: {wajib}'
         )
 
+    # Buang baris yang memiliki nilai kosong (NaN) atau string kosong pada kolom wajib
     df = df.dropna(subset=wajib).copy()
 
     for kolom in wajib:
@@ -108,12 +116,13 @@ def baca_dataset():
         & (df['Komentar_Bersih'] != '')
     ].copy()
 
+    # Validasi label: proyek ini klasifikasi biner (hanya Negatif dan Netral)
     if set(df[TARGET_COL]) - {'Negatif', 'Netral'}:
         raise ValueError(
             'Ada label selain Negatif dan Netral.'
         )
 
-    # Kunci untuk mencari teks duplikat
+    # Kunci untuk mencari teks duplikat (huruf kecil + spasi rapi)
     df['kunci_bersih'] = (
         df['Komentar_Bersih'].map(normalisasi)
     )
@@ -122,7 +131,7 @@ def baca_dataset():
         df[TEXT_COL].map(normalisasi)
     )
 
-    # Periksa apakah ada teks sama dengan label berbeda
+    # Periksa apakah ada teks sama dengan label berbeda (mencegah konflik data latih)
     for kunci in ['kunci_bersih', 'kunci_model']:
         konflik = (
             df.groupby(kunci)[TARGET_COL].nunique()
@@ -133,7 +142,7 @@ def baca_dataset():
                 f'Label bertentangan pada {kunci}.'
             )
 
-    # Hapus duplikat
+    # Hapus duplikat berurutan (teks bersih lalu teks input model) agar data uji tidak bocor
     df_unik = df.drop_duplicates(
         subset='kunci_bersih'
     )
@@ -142,6 +151,7 @@ def baca_dataset():
         subset='kunci_model'
     )
 
+    # Buang kolom kunci sementara setelah deduplikasi selesai
     df_unik = df_unik.drop(
         columns=['kunci_bersih', 'kunci_model']
     )
@@ -164,6 +174,8 @@ def baca_dataset():
 # ==================================================
 
 def audit_overlap(train, test):
+    # Cek irisan (overlap) antara data latih (train) dan data uji (test) pada 3 hal:
+    # 1) nomor indeks baris, 2) teks Komentar_Bersih, dan 3) teks input model
     indeks = set(train.index) & set(test.index)
 
     bersih = (
@@ -176,6 +188,7 @@ def audit_overlap(train, test):
         & set(test[TEXT_COL].map(normalisasi))
     )
 
+    # Kumpulkan daftar teks yang tumpang tindih (kosong jika tidak ada kebocoran)
     detail = (
         [
             {'Jenis': 'Komentar_Bersih', 'Teks': t}
@@ -197,6 +210,7 @@ def audit_overlap(train, test):
         encoding='utf-8-sig'
     )
 
+    # Aman / lulus jika ketiga irisan di atas semuanya kosong (0)
     aman = not (indeks or bersih or model)
 
     print('\n=== AUDIT OVERLAP ===')
@@ -219,19 +233,21 @@ def audit_overlap(train, test):
 def audit_tfidf(train, test):
     model = make_model('Logistic_Regression')
 
-    # Model hanya dilatih pada data training
+    # Model hanya dilatih pada data training (tidak boleh melihat data testing)
     model.fit(
         train[TEXT_COL],
         train[TARGET_COL]
     )
 
+    # Ambil komponen TF-IDF dari dalam pipeline model
     tfidf = model.named_steps['tfidf']
 
-    # Pembanding: TF-IDF dari training saja
+    # Pembanding: buat TF-IDF baru lalu fit murni hanya pada data training
     pembanding = clone(tfidf).fit(
         train[TEXT_COL]
     )
 
+    # Verifikasi bahwa kamus kata dan bobot IDF model persis sama dengan hasil fit training saja
     vocabulary_sama = (
         tfidf.vocabulary_ == pembanding.vocabulary_
     )
@@ -241,6 +257,7 @@ def audit_tfidf(train, test):
         pembanding.idf_
     )
 
+    # Pecah teks menjadi token/kata untuk mengecek apakah ada kata khusus test yang bocor ke kamus model
     analyzer = tfidf.build_analyzer()
 
     token_train = {
@@ -255,23 +272,28 @@ def audit_tfidf(train, test):
         for token in analyzer(teks)
     }
 
+    # Kata yang hanya muncul di data test (tidak pernah muncul di data train)
     token_khusus_test = token_test - token_train
 
+    # Jika token khusus test ada di vocabulary model, berarti terjadi kebocoran kosakata
     token_bocor = (
         token_khusus_test
         & set(tfidf.vocabulary_)
     )
 
+    # Pipeline lulus audit jika kamus & IDF sesuai train dan 0 token test yang bocor
     aman = (
         vocabulary_sama
         and idf_sama
         and not token_bocor
     )
 
+    # Uji prediksi model pada data test yang terpisah
     prediksi = model.predict(
         test[TEXT_COL]
     )
 
+    # Hitung Accuracy (persentase benar total) dan Macro F1 (rata-rata F1 kedua kelas secara adil)
     accuracy = accuracy_score(
         test[TARGET_COL],
         prediksi
@@ -306,27 +328,28 @@ def audit_tfidf(train, test):
 # ==================================================
 
 def audit_preprocessing(df):
-    # Teks acuan yang digunakan saat training
+    # Teks acuan yang digunakan saat training (Komentar_Final_AI)
     acuan = df[TEXT_COL].map(normalisasi)
 
-    # Percobaan tanpa stemming
+    # Percobaan 1: proses Komentar_Bersih tanpa stemming menggunakan fungsi demo
     tanpa = (
         df['Komentar_Bersih']
         .map(proses_nlp_asli)
         .map(normalisasi)
     )
 
-    # Percobaan dengan stemming
+    # Percobaan 2: proses Komentar_Bersih dengan stemming menggunakan fungsi demo
     dengan = (
         df['Komentar_Bersih']
         .map(proses_nlp_dengan_stemming)
         .map(normalisasi)
     )
 
+    # Cek baris mana saja yang hasil olahan demonya sama persis dengan Komentar_Final_AI
     cocok_tanpa = tanpa == acuan
     cocok_dengan = dengan == acuan
 
-    # Kata negasi yang dapat mengubah makna sentimen
+    # Kata negasi yang dapat mengubah makna sentimen jika sampai hilang
     negasi = {
         'tidak', 'bukan', 'belum',
         'jangan', 'tanpa', 'kurang',
@@ -335,6 +358,7 @@ def audit_preprocessing(df):
     }
 
     def negasi_berkurang(hasil, target):
+        # True jika kata negasi masih ada di hasil demo, tetapi berkurang/hilang di Komentar_Final_AI
         kata_hasil = str(hasil).split()
         kata_target = str(target).split()
 
@@ -425,6 +449,7 @@ def jalankan_audit():
 
     semua, unik = baca_dataset()
 
+    # Bagi 397 data unik menjadi 80% latih dan 20% uji dengan proporsi kelas seimbang (stratify)
     train, test = train_test_split(
         unik,
         test_size=0.20,
@@ -432,6 +457,7 @@ def jalankan_audit():
         stratify=unik[TARGET_COL]
     )
 
+    # Jalankan ketiga tahapan audit: overlap, TF-IDF leakage, dan konsistensi preprocessing
     aman_overlap = audit_overlap(
         train, test
     )
@@ -444,6 +470,7 @@ def jalankan_audit():
         semua
     )
 
+    # Audit dinyatakan LULUS hanya jika bebas overlap dan bebas kebocoran TF-IDF
     status = (
         'LULUS'
         if aman_overlap and aman_tfidf
@@ -476,7 +503,7 @@ def jalankan_audit():
         encoding='utf-8'
     )
 
-    # Simpan model setelah audit dinyatakan lulus
+    # Simpan model setelah audit dinyatakan lulus (dilatih ulang pada seluruh 397 data unik untuk demo)
     if status == 'LULUS':
         model_akhir = make_model(
             'Logistic_Regression'
@@ -504,6 +531,7 @@ def jalankan_audit():
 # ==================================================
 
 def demo_prediksi(teks, sudah_siap=False):
+    # Pastikan audit sudah pernah dijalankan dan hasilnya LULUS sebelum melakukan prediksi
     if not MODEL_PATH.is_file() or not LAPORAN_PATH.is_file():
         raise FileNotFoundError(
             'Jalankan audit Paket 1 dahulu.'
@@ -518,6 +546,8 @@ def demo_prediksi(teks, sudah_siap=False):
             'Audit overlap atau TF-IDF belum lulus.'
         )
 
+    # Jika --teks-siap dipakai, teks dianggap sudah berformat Komentar_Final_AI;
+    # jika --prediksi dipakai, teks mentah dibersihkan dulu dengan preprocessing_demo.py
     if sudah_siap:
         input_model = normalisasi(teks)
         mode = 'Teks siap untuk Komentar_Final_AI'
@@ -575,6 +605,7 @@ def demo_prediksi(teks, sudah_siap=False):
 # ==================================================
 
 def salin_model():
+    # Salin model lolos audit ke folder models/ agar bisa dipakai oleh program integrasi utama
     if not MODEL_PATH.is_file() or not LAPORAN_PATH.is_file():
         raise FileNotFoundError(
             'Model audit belum tersedia.'

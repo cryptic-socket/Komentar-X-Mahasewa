@@ -27,12 +27,14 @@ from sklearn.model_selection import (
 
 
 # 1. KONFIGURASI PATH DAN IMPOR PIPELINE UTAMA
+# PAKET_DIR = folder paket-3; ROOT = folder induk proyek (datmin-komen)
 PAKET_DIR = Path(__file__).resolve().parent
 ROOT = PAKET_DIR.parent.parent
 OUTPUT_DIRS = [
     PAKET_DIR / "outputs" / "tables",
 ]
 
+# Daftar kemungkinan lokasi file dataset mentah (442 komentar)
 RAW_CANDIDATES = [
     ROOT / "data" / "raw" / "dataset_mentah_442.csv",
     ROOT / "data" / "mentah" / "dataset_komentar_x.csv",
@@ -49,6 +51,7 @@ LABELED_CANDIDATES = [
     ROOT / "hasil_optimasi_model" / "dataset_401_label_gabungan.csv",
 ]
 
+# Tambahkan ROOT ke sys.path agar bisa mengimpor modul regex dan pembuat model dari folder utama
 sys.path.insert(0, str(ROOT))
 
 try:
@@ -86,6 +89,7 @@ def normalisasi_spasi(teks: str) -> str:
 
 def pembersihan_dasar_pemetaan(teks: str) -> str:
     """Menyamakan bentuk teks mentah dengan Komentar_Bersih untuk pemetaan 1-ke-1."""
+    # Hapus link, mention, hashtag, lowercase, tanda baca, dan rapikan spasi agar bisa dicocokkan dengan Komentar_Bersih
     hasil = str(teks)
     hasil = re.sub(r"http\S+|www\S+|https\S+", "", hasil, flags=re.MULTILINE)
     hasil = re.sub(r"@\w+", "", hasil)
@@ -109,20 +113,26 @@ def audit_kualitas_data_mentah(df_raw: pd.DataFrame) -> pd.DataFrame:
     if "Komentar" not in df_raw.columns:
         raise ValueError("Dataset mentah harus memiliki kolom 'Komentar'.")
 
+    # Ambil kolom Komentar mentah dan ganti nilai kosong (NaN) menjadi string kosong
     komentar = df_raw["Komentar"].fillna("").astype(str)
     total = len(komentar)
 
+    # Hitung berapa komentar yang masih menyertakan @txtruangpodcast
     jml_mention_target = int(
         komentar.str.contains("@txtruangpodcast", case=False, regex=False).sum()
     )
+    # Hitung komentar yang mengandung tautan/URL (indikasi spam/promosi/tautan luar)
     jml_url_spam = int(komentar.map(lambda s: bool(RX["url"].search(s))).sum())
+    # Hitung komentar mentah yang teksnya persis sama (duplikat)
     jml_duplikasi = int(komentar.duplicated(keep="first").sum())
 
+    # Simulasi 1: jika hanya @username dihapus, berapa komentar yang langsung jadi kosong?
     tanpa_mention = komentar.map(
         lambda s: re.sub(r"\s+", " ", RX["mention"].sub(" ", s)).strip()
     )
     jml_kosong_mention_saja = int(tanpa_mention.eq("").sum())
 
+    # Simulasi 2: jika seluruh pembersihan RegExp dijalankan, berapa yang jadi kosong vs masih berisi?
     hasil_regex = komentar.map(regex_clean_preview)
     jml_kosong_regex_penuh = int(hasil_regex.eq("").sum())
     jml_tersisa_regex_penuh = int(hasil_regex.ne("").sum())
@@ -191,6 +201,8 @@ def petakan_indikator_url(
     Menandai komentar pada dataset berlabel (397 unik maupun 401 gabungan) yang
     berasal dari komentar mentah mengandung URL/indikasi spam.
     """
+    # Rekonstruksi ulang 401 baris dari 442 data mentah:
+    # ambil komentar mentah yang mengandung @txtruangpodcast dan tidak kosong setelah dibersihkan
     raw_kopi = df_raw.copy()
     raw_kopi["__has_target"] = raw_kopi["Komentar"].str.contains(
         "@txtruangpodcast", case=False, na=False, regex=False
@@ -208,6 +220,8 @@ def petakan_indikator_url(
     label_df = df_label.reset_index(drop=True).copy()
     label_df["__sc"] = label_df["Komentar_Bersih"].map(normalisasi_spasi)
 
+    # Cocokkan tiap baris dataset berlabel ke data mentah via ID_Baris (atau fallback via teks)
+    # supaya kita tahu komentar bersih mana yang dulunya mengandung URL di versi mentahnya
     if "ID_Baris" in label_df.columns:
         label_df["__id_str"] = label_df["ID_Baris"].astype(str).str.strip()
         dipetakan = label_df.merge(
@@ -237,6 +251,7 @@ def petakan_indikator_url(
             )
         has_url_raw = has_url_raw.astype(bool)
 
+    # Tandai True jika URL ditemukan baik di versi mentah maupun di teks berlabel
     url_di_teks_label = (
         label_df["Komentar_Bersih"].map(lambda s: bool(RX["url"].search(str(s))))
         | label_df[TEXT_COL].map(lambda s: bool(RX["url"].search(str(s))))
@@ -250,11 +265,13 @@ def deduplikasi_untuk_model(df: pd.DataFrame) -> pd.DataFrame:
     hasil["__key_bersih"] = hasil["Komentar_Bersih"].map(normalisasi_spasi)
     hasil["__key_model"] = hasil[TEXT_COL].map(normalisasi_spasi)
 
+    # Tolak jika ada teks sama dengan label bertentangan
     if (hasil.groupby("__key_bersih")[TARGET_COL].nunique() > 1).any():
         raise ValueError("Ditemukan komentar identik dengan label berbeda.")
     if (hasil.groupby("__key_model")[TARGET_COL].nunique() > 1).any():
         raise ValueError("Ditemukan teks input model identik dengan label berbeda.")
 
+    # Hapus duplikat agar tidak terjadi data leakage saat split train/test
     hasil = hasil.drop_duplicates(subset="__key_bersih", keep="first")
     hasil = hasil.drop_duplicates(subset="__key_model", keep="first")
     return hasil.drop(columns=["__key_bersih", "__key_model"])
@@ -265,6 +282,7 @@ def evaluasi_logreg(df_unik: pd.DataFrame, nama_skenario: str) -> dict:
     Melatih dan mengevaluasi Logistic Regression (TF-IDF pipeline yang sama)
     dengan 5-fold Stratified CV pada train dan split 80:20 (SEED=2026).
     """
+    # Bagi data menjadi 80% latih dan 20% uji dengan stratifikasi kelas dan SEED tetap
     train, test = train_test_split(
         df_unik,
         test_size=0.20,
@@ -275,6 +293,7 @@ def evaluasi_logreg(df_unik: pd.DataFrame, nama_skenario: str) -> dict:
     x_train, y_train = train[TEXT_COL], train[TARGET_COL]
     x_test, y_test = test[TEXT_COL], test[TARGET_COL]
 
+    # Uji stabilitas model di data latih memakai 5-fold Stratified Cross-Validation (tanpa menyentuh test)
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
     cv_scores = cross_val_score(
         make_model("Logistic_Regression"),
@@ -285,6 +304,7 @@ def evaluasi_logreg(df_unik: pd.DataFrame, nama_skenario: str) -> dict:
         n_jobs=1,
     )
 
+    # Latih model penuh pada seluruh data latih, lalu uji sekali pada data test
     model = make_model("Logistic_Regression")
     model.fit(x_train, y_train)
     pred = model.predict(x_test)
@@ -330,12 +350,15 @@ def jalankan_eksperimen_tanpa_spam(
     if not set(df[TARGET_COL].unique()).issubset(set(LABELS)):
         raise ValueError("Label_Final mengandung kelas di luar Negatif/Netral.")
 
+    # Buat mask (penanda True/False) untuk komentar yang mengandung URL/spam, lalu saring
     mask_url_spam = petakan_indikator_url(df_raw, df)
     df_tanpa_spam = df.loc[~mask_url_spam].copy()
 
+    # Deduplikasi masing-masing skenario sebelum dievaluasi
     df_penuh_unik = deduplikasi_untuk_model(df)
     df_tanpa_spam_unik = deduplikasi_untuk_model(df_tanpa_spam)
 
+    # Bandingkan performa model pada 2 skenario: dataset penuh vs dataset setelah URL/spam dibuang
     hasil_penuh = evaluasi_logreg(
         df_penuh_unik,
         "Dataset Penuh (Baseline)",

@@ -4,11 +4,13 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from sklearn.feature_extraction.text import CountVectorizer
 
+# Pola RegExp untuk mendeteksi teks tertawa (wkwk, kwkw, haha/hihi, xixi, awok, lol, lmao)
 REGEX_TAWA = re.compile(
     r"\b(?:(?:w+k+){2,}|(?:k+w+){2,}|(?:h+[aeiuo]){2,}h*|(?:x+i){2,}x*|a+w+[io]?k+(?:w*o*k+)*|l+o+l+|l+m+a+o+)\b",
     flags=re.IGNORECASE,
 )
 
+# Pola RegExp untuk mendeteksi emoji Unicode dan emotikon teks sederhana (:v, :), :(, dll.)
 REGEX_EMOJI = re.compile(
     r"[\U0001F600-\U0001F64F\U0001F300-\U0001F5FF\U0001F680-\U0001F6FF\U0001F900-\U0001F9FF\U0001FA70-\U0001FAFF\U00002600-\U000027BF]|(?::v|:\)|:\(|:D|:'\(|T_T|-_-)",
     flags=re.UNICODE,
@@ -16,6 +18,7 @@ REGEX_EMOJI = re.compile(
 
 
 def cari_file_dataset(dir_paket, dir_uas):
+    # Cari dataset berlabel akhir di beberapa kemungkinan lokasi folder uas/paket-2
     kandidat_path = [
         os.path.join(dir_uas, "data", "processed", "dataset_401_label_gabungan.csv"),
         os.path.join(dir_paket, "data", "processed", "dataset_401_label_gabungan.csv"),
@@ -30,16 +33,20 @@ def cari_file_dataset(dir_paket, dir_uas):
 
 
 def ekstrak_top_bigram(teks_series, top_n=20):
+    # Ambil daftar teks non-kosong untuk dianalisis pasangan katanya (bigram = 2 kata berurutan)
     korpus = teks_series.dropna().astype(str).tolist()
     if not korpus:
         return pd.DataFrame(columns=["peringkat", "bigram", "frekuensi"])
 
+    # ngram_range=(2, 2) berarti hanya menghitung frasa 2 kata berurutan
     vectorizer = CountVectorizer(ngram_range=(2, 2))
     matriks = vectorizer.fit_transform(korpus)
 
+    # Jumlahkan kemunculan tiap bigram di seluruh komentar (axis=0 = per kolom kata)
     total_frekuensi = matriks.sum(axis=0).A1
     daftar_bigram = vectorizer.get_feature_names_out()
 
+    # Urutkan dari frekuensi tertinggi (jika seri, urutkan abjad), lalu ambil top_n teratas
     hasil = (
         pd.DataFrame({"bigram": daftar_bigram, "frekuensi": total_frekuensi})
         .sort_values(by=["frekuensi", "bigram"], ascending=[False, True])
@@ -53,6 +60,7 @@ def ekstrak_top_bigram(teks_series, top_n=20):
 def buat_grafik_bigram(df_negatif, df_netral, path_gambar):
     os.makedirs(os.path.dirname(path_gambar), exist_ok=True)
 
+    # Buat kanvas 1 baris x 2 panel berdampingan (kiri: Negatif, kanan: Netral) beresolusi 300 DPI
     fig, axes = plt.subplots(1, 2, figsize=(15, 8), dpi=300)
     konfigurasi = [
         (axes[0], df_negatif, "Top 20 Bigram - Kelas Negatif", "#1F1F1F"),
@@ -60,17 +68,21 @@ def buat_grafik_bigram(df_negatif, df_netral, path_gambar):
     ]
 
     for ax, data_kelas, judul, warna in konfigurasi:
+        # Balik urutan baris (iloc[::-1]) agar peringkat #1 digambar di paling atas grafik batang horizontal
         data_plot = data_kelas.iloc[::-1]
         bars = ax.barh(data_plot["bigram"], data_plot["frekuensi"], color=warna)
         ax.set_title(judul, fontsize=12, fontweight="bold", pad=12)
         ax.set_xlabel("Frekuensi Kemunculan", fontsize=10)
         ax.grid(axis="x", linestyle="--", alpha=0.4)
+        # Sembunyikan garis bingkai atas dan kanan agar grafik lebih bersih
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
 
+        # Beri ruang ekstra 15% di sumbu X agar angka di ujung batang tidak terpotong
         batas_x = data_plot["frekuensi"].max() * 1.15 if not data_plot.empty else 1
         ax.set_xlim(0, batas_x)
 
+        # Tulis label angka frekuensi tepat di sebelah kanan setiap batang
         for bar in bars:
             nilai = bar.get_width()
             ax.text(
@@ -94,6 +106,7 @@ def buat_grafik_bigram(df_negatif, df_netral, path_gambar):
 
 
 def hitung_statistik_teks(df, kolom_bersih="Komentar_Bersih", kolom_final="Komentar_Final_AI", kolom_label="Label_Final"):
+    # Hitung perbandingan panjang karakter, jumlah kata, tawa, dan emoji untuk tiap kelas
     ringkasan = []
 
     for kelas in ["Negatif", "Netral"]:
@@ -102,11 +115,13 @@ def hitung_statistik_teks(df, kolom_bersih="Komentar_Bersih", kolom_final="Komen
         teks_final = subset[kolom_final].fillna("").astype(str)
         total = len(teks_bersih)
 
+        # Hitung panjang karakter dan jumlah kata sebelum NLP (bersih) vs sesudah NLP (final AI)
         karakter_bersih = teks_bersih.str.len()
         kata_bersih = teks_bersih.str.split().str.len()
         karakter_final = teks_final.str.len()
         kata_final = teks_final.str.split().str.len()
 
+        # Hitung tawa & emoji dari Komentar_Bersih (karena di Final_AI sebagian sudah terhapus)
         hitung_tawa = teks_bersih.apply(lambda x: len(REGEX_TAWA.findall(x)))
         hitung_emoji = teks_bersih.apply(lambda x: len(REGEX_EMOJI.findall(x)))
 
@@ -131,6 +146,7 @@ def hitung_statistik_teks(df, kolom_bersih="Komentar_Bersih", kolom_final="Komen
 
 
 def bandingkan_bigram_kolom(df_negatif, df_netral, kolom_bersih="Komentar_Bersih", kolom_final="Komentar_Final_AI"):
+    # Bandingkan Top 20 bigram antara teks sebelum NLP (Komentar_Bersih) vs sesudah NLP (Komentar_Final_AI)
     hasil_perbandingan = []
 
     for nama_kelas, data_kelas in [("Negatif", df_negatif), ("Netral", df_netral)]:
@@ -141,6 +157,7 @@ def bandingkan_bigram_kolom(df_negatif, df_netral, kolom_bersih="Komentar_Bersih
             columns={"bigram": "bigram_komentar_final_ai", "frekuensi": "frek_final_ai"}
         )
 
+        # Gabungkan berdampingan berdasarkan nomor peringkat 1..20
         gabung = pd.merge(bg_bersih, bg_final, on="peringkat", how="outer")
         gabung.insert(0, "kelas", nama_kelas)
         hasil_perbandingan.append(gabung)
@@ -168,15 +185,19 @@ def jalankan_analisis_bigram(
     df = pd.read_csv(input_path)
     jumlah_awal = len(df)
 
+    # Deduplikasi: jika deduplikasi 2 kolom berjumlah 399 (versi skrip lama), pakai itu;
+    # jika tidak, deduplikasi berdasarkan kolom input model (Komentar_Final_AI) -> tersisa 397 data unik
     df_dua_kolom = df.drop_duplicates(subset=[kolom_final, kolom_bersih])
     if len(df_dua_kolom) == 399:
         df = df_dua_kolom.reset_index(drop=True)
     else:
         df = df.drop_duplicates(subset=[kolom_final]).reset_index(drop=True)
 
+    # Pisahkan dataset unik menjadi kelas Negatif dan Netral
     df_negatif = df[df[kolom_label].astype(str).str.strip().str.lower() == "negatif"]
     df_netral = df[df[kolom_label].astype(str).str.strip().str.lower() == "netral"]
 
+    # Hitung Top 20 bigram dari Komentar_Final_AI (teks yang benar-benar dipakai model)
     bigram_negatif = ekstrak_top_bigram(df_negatif[kolom_final], top_n=20)
     bigram_negatif.insert(0, "kelas", "Negatif")
 
@@ -185,6 +206,7 @@ def jalankan_analisis_bigram(
 
     hasil_bigram = pd.concat([bigram_negatif, bigram_netral], ignore_index=True)
 
+    # Simpan 4 keluaran: tabel bigram, grafik PNG, statistik linguistik, dan tabel perbandingan
     os.makedirs(os.path.dirname(output_table_path), exist_ok=True)
     hasil_bigram.to_csv(output_table_path, index=False)
 

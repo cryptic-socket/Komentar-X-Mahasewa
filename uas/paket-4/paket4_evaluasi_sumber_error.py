@@ -39,6 +39,7 @@ import numpy as np
 import pandas as pd
 import matplotlib
 
+# Gunakan backend "Agg" agar matplotlib bisa menyimpan gambar PNG tanpa membuka jendela GUI
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
@@ -93,8 +94,10 @@ def cari_file(kandidat, nama):
 
 def make_model() -> Pipeline:
     """Model terpilih: TF-IDF unigram + Logistic Regression (C=0.3)."""
+    # Pipeline menyatukan ekstraksi TF-IDF dan klasifikasi agar fit() tidak pernah menyentuh data test
     return Pipeline([
         ("tfidf", TfidfVectorizer(ngram_range=(1, 1), sublinear_tf=True, lowercase=True)),
+        # class_weight="balanced" memberi bobot lebih besar ke kelas minoritas (Netral)
         ("klasifikasi", LogisticRegression(
             C=0.3, class_weight="balanced", max_iter=2000, random_state=SEED,
         )),
@@ -106,6 +109,7 @@ def make_model() -> Pipeline:
 # ============================================================
 
 def baca_data():
+    # Prioritaskan dataset 397 unik jika sudah tersedia; jika tidak, pakai dataset 401 lalu deduplikasi
     path_397 = next((p for p in [
         ROOT / "data" / "processed" / "dataset_397_unik_untuk_model.csv",
         ROOT / "uas" / "paket-1" / "hasil" / "dataset_397_unik_untuk_model.csv",
@@ -131,6 +135,7 @@ def baca_data():
     for col in [TEXT_COL, "Komentar_Bersih", TARGET_COL]:
         df[col] = df[col].astype(str).str.strip()
 
+    # Pulihkan teks komentar asli sebelum dibersihkan agar analisis error lebih mudah dibaca manusia
     df["Teks_Mentah"] = pasangkan_teks_mentah(df, raw)
 
     # Deduplikasi dua tahap (sama dengan uas_eda_klasifikasi.py di main):
@@ -172,6 +177,7 @@ def pasangkan_teks_mentah(df, raw):
     kunci teks secara berurutan (maju) - hanya kecocokan persis yang diterima.
     """
     kunci_raw = [_kunci(x) for x in raw.iloc[:, 0]]
+    # Pointer `pos` bergerak maju terus karena urutan komentar di 401 mengikuti urutan 442 data mentah
     hasil, pos = [], 0
     for teks in df["Komentar_Bersih"]:
         k = _kunci(teks)
@@ -195,12 +201,14 @@ def pasangkan_teks_mentah(df, raw):
 # ============================================================
 
 def latih_dan_prediksi(df_unique):
+    # Bagi 397 data unik menjadi 317 latih dan 80 uji dengan split yang identik dengan model utama
     train, test = train_test_split(
         df_unique, test_size=0.20, random_state=SEED, stratify=df_unique[TARGET_COL],
     )
     model = make_model()
     model.fit(train[TEXT_COL], train[TARGET_COL])   # fit hanya pada 317 data latih
 
+    # Simpan hasil prediksi, probabilitas masing-masing kelas, dan tanda benar/salah pada data uji
     test = test.copy()
     test["Prediksi"] = model.predict(test[TEXT_COL])
     proba = model.predict_proba(test[TEXT_COL])
@@ -240,6 +248,7 @@ def hitung_metrik(y_true, y_pred):
 
 
 def evaluasi_per_sumber(test):
+    # Hitung metrik terpisah untuk komentar berlabel Manual_tim vs Lexicon_belum_direview, lalu totalnya
     baris = []
     for sumber in ["Manual_tim", "Lexicon_belum_direview"]:
         g = test[test["Sumber_Label"] == sumber]
@@ -249,6 +258,7 @@ def evaluasi_per_sumber(test):
     baris.append({"Subset": "Total data uji", "Sumber_Label": "Semua", **m})
 
     hasil = pd.DataFrame(baris)
+    # Tambahkan catatan interpretasi agar angka Macro F1 pada subset tidak seimbang tidak salah dibaca
     hasil["Catatan"] = ""
     man = hasil.iloc[0]
     if man["Aktual_Netral"] <= 2:
@@ -265,6 +275,7 @@ def evaluasi_per_sumber(test):
 
 
 def gambar_confusion(test, path):
+    # Gambar 3 heatmap confusion matrix berdampingan: Manual, Leksikon, dan Total (80 data uji)
     fig, axes = plt.subplots(1, 3, figsize=(12, 3.9), dpi=200)
     subsets = [
         ("Validasi manual tim", test[test["Sumber_Label"] == "Manual_tim"]),
@@ -347,12 +358,14 @@ def kontribusi_kata(model, teks, kelas_prediksi, top=3):
     """Kata yang paling mendorong model ke kelas prediksi (bobot LR x nilai TF-IDF)."""
     tfidf = model.named_steps["tfidf"]
     lr = model.named_steps["klasifikasi"]
+    # Ubah satu teks menjadi vektor TF-IDF dan ambil indeks kata yang muncul (tidak nol)
     vec = tfidf.transform([teks])
     idx = vec.nonzero()[1]
     if len(idx) == 0:
         return "(tidak ada kata yang dikenal model)"
     vocab = tfidf.get_feature_names_out()
     coef = lr.coef_[0]  # positif -> kelas_[1] (Netral), negatif -> kelas_[0] (Negatif)
+    # Kalikan arah (+1 atau -1) supaya nilai kontribusi positif selalu berarti mendorong ke kelas_prediksi
     arah = 1 if kelas_prediksi == lr.classes_[1] else -1
     skor = [(vocab[i], arah * coef[i] * vec[0, i]) for i in idx]
     skor = [s for s in sorted(skor, key=lambda x: -x[1]) if s[1] > 0][:top]
@@ -360,15 +373,19 @@ def kontribusi_kata(model, teks, kelas_prediksi, top=3):
 
 
 def analisis_galat(model, train, test):
+    # Ambil kosakata yang dikenal saat training untuk mendeteksi kata OOV (Out-Of-Vocabulary / tak dikenal)
     vocab_train = set(model.named_steps["tfidf"].get_feature_names_out())
+    # Filter hanya baris data uji yang prediksinya salah
     salah = test[~test["Benar"]].copy()
 
     def oov(teks):
+        # Hitung persentase kata dalam komentar yang tidak ada di kamus training
         kata = str(teks).split()
         if not kata:
             return 0.0
         return sum(1 for k in kata if k not in vocab_train) / len(kata)
 
+    # Perkaya tabel kesalahan dengan tingkat keyakinan model, penanda RegExp, kata pendorong, & pola manual
     salah["Jenis_Kesalahan"] = salah[TARGET_COL] + " -> diprediksi " + salah["Prediksi"]
     salah["Keyakinan_Model"] = salah[["Prob_Negatif", "Prob_Netral"]].max(axis=1)
     salah["Ragu_ragu_(prob<0.60)"] = salah["Keyakinan_Model"] < 0.60
@@ -399,6 +416,7 @@ def analisis_galat(model, train, test):
 
 
 def ringkas_pola(salah):
+    # Kelompokkan 21 komentar salah berdasarkan kategori Pola_Kesalahan (A..E) untuk tabel rekap
     r = (
         salah.groupby("Pola_Kesalahan")
         .agg(
@@ -513,6 +531,7 @@ Rincian per komentar (teks mentah, probabilitas, kata pendorong prediksi, penjel
 # ============================================================
 
 def verifikasi(ev, salah):
+    # Pastikan hasil Paket 4 konsisten dengan angka evaluasi utama (73,75% Accuracy, 71,81% Macro F1, 21 salah)
     tot = ev.iloc[2]
     ok = (
         abs(tot.Accuracy - ACUAN["akurasi_total"]) < 0.001
